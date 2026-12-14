@@ -113,5 +113,35 @@
     "fechaHora": "2025-11-14T20:27:41.676115",
     "tipo": "TRANSACCION",
     "descripcion": "Compra directa por 3,00 entre cli01 y cli04 (oferta 2e2a0db3-8f25-47cd-b825-abad843b44f9)"
+  },
+  {
+    "fechaHora": "2026-12-13T21:30:34.105561500",
+    "tipo": "OFERTA",
+    "descripcion": "cli05 canceló la oferta 5acf7208-2f45-444a-a059-556ad341b0df"
+  },
+  {
+    "fechaHora": "2026-12-13T21:33:03.357206200",
+    "tipo": "OFERTA",
+    "descripcion": "cli05 publicó la oferta 2f724830-15e3-4a8a-b7c1-f2731f044754 por 65000,00"
+  },
+  {
+    "fechaHora": "2026-12-13T21:34:28.013074800",
+    "tipo": "CONTRAOFERTA",
+    "descripcion": "cli01 propuso 60000,00 sobre la oferta 2f724830-15e3-4a8a-b7c1-f2731f044754"
+  },
+  {
+    "fechaHora": "2026-12-13T21:34:41.406045400",
+    "tipo": "CONTRAOFERTA",
+    "descripcion": "cli05 aceptó la contraoferta 7a136f33-e553-445d-919a-d489e8b09a91 de cli01"
+  },
+  {
+    "fechaHora": "2026-12-13T21:34:41.406045400",
+    "tipo": "TRANSACCION",
+    "descripcion": "Venta concretada por 60000,00 entre cli05 y cli01 (oferta 2f724830-15e3-4a8a-b7c1-f2731f044754)"
+  },
+  {
+    "fechaHora": "2026-12-13T21:40:43.323263900",
+    "tipo": "CONTRAOFERTA",
+    "descripcion": "cli01 rechazó la contraoferta CO-200 de cli04"
   }
 ]

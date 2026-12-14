@@ -20,7 +20,7 @@
     "estado": "EMITIDO",
     "tipo": "BASICO",
     "eventoId": "EV004",
-    "propietarioLogin": "cli05",
+    "propietarioLogin": "cli01",
     "numeroAsiento": null,
     "localidadNumerada": false,
     "idLocalidad": "VEN004::OCCIDENTAL"

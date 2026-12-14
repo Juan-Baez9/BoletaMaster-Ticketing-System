@@ -15,43 +15,45 @@ import javax.swing.BorderFactory;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
+import javax.swing.JDialog;
+import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JPasswordField;
-import javax.swing.ScrollPaneConstants;
 import javax.swing.JScrollPane;
 import javax.swing.JTabbedPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
+import javax.swing.ListSelectionModel;
 import javax.swing.SwingUtilities;
 import javax.swing.border.EmptyBorder;
 import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.AlphaComposite;
 import java.awt.CardLayout;
+import java.awt.Color;
+import java.awt.Cursor;
 import java.awt.Dialog;
 import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.GradientPaint;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
+import java.awt.RenderingHints;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.awt.image.BufferedImage;
-import java.util.Random;
-import java.awt.image.RescaleOp;
-import java.io.IOException;
-import java.io.InputStream;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 /**
@@ -73,26 +75,21 @@ public class BoletaMasterUI extends JPanel {
 
     private void construirUI() {
         LoginPanel loginPanel = new LoginPanel(new java.util.ArrayList<>(sistema.getTodosLosEventos()));
-        JPanel placeholder = new JPanel();
-
         cardPanel.add(loginPanel, "login");
-        cardPanel.add(placeholder, "home");
-
-        loginPanel.setOnLogin((rol, login, password) -> manejarLogin(rol, login, password));
-
+        loginPanel.setOnLogin(this::manejarLogin);
         add(cardPanel, BorderLayout.CENTER);
     }
 
     private void manejarLogin(RolSeleccionado rol, String login, String password) {
         switch (rol) {
             case CLIENTE -> sistema.autenticarCliente(login, password).ifPresentOrElse(
-                    cliente -> mostrarPanelCliente(cliente),
+                    this::mostrarPanelCliente,
                     () -> mostrarError("Credenciales de cliente inválidas"));
             case ADMIN -> sistema.autenticarAdministrador(login, password).ifPresentOrElse(
-                    admin -> mostrarPanelAdministrador(admin),
+                    this::mostrarPanelAdministrador,
                     () -> mostrarError("Credenciales de administrador inválidas"));
             case ORGANIZADOR -> sistema.autenticarOrganizador(login, password).ifPresentOrElse(
-                    organizador -> mostrarPanelOrganizador(organizador),
+                    this::mostrarPanelOrganizador,
                     () -> mostrarError("Credenciales de organizador inválidas"));
             default -> mostrarError("Rol no soportado");
         }
@@ -130,11 +127,11 @@ public class BoletaMasterUI extends JPanel {
             BoletaMasterSystem sistema = BoletaMasterSystem.desdeDirectorio(dataDir.toString());
             sistema.cargarDatos();
 
-            javax.swing.JFrame frame = new javax.swing.JFrame("BoletaMaster - GUI");
-            frame.setDefaultCloseOperation(javax.swing.JFrame.DISPOSE_ON_CLOSE);
+            JFrame frame = new JFrame("BoletaMaster · Sistema de Boletería y Marketplace");
+            frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
             BoletaMasterUI ui = new BoletaMasterUI(sistema);
             frame.setContentPane(ui);
-            frame.setSize(new Dimension(1100, 700));
+            frame.setSize(new Dimension(1120, 720));
             frame.setLocationRelativeTo(null);
             frame.setVisible(true);
             frame.addWindowListener(new WindowAdapter() {
@@ -147,753 +144,457 @@ public class BoletaMasterUI extends JPanel {
     }
 }
 
+/**
+ * Utilidades visuales compartidas para mantener una paleta minimalista y moderna.
+ */
+class UITheme {
+    static final Color DARK_BG = new Color(15, 23, 42);
+    static final Color DARK_CARD = new Color(30, 41, 59);
+    static final Color DARK_BORDER = new Color(51, 65, 85);
+    static final Color LIGHT_BG = new Color(248, 250, 252);
+    static final Color CARD_WHITE = Color.WHITE;
+    static final Color BORDER_LIGHT = new Color(226, 232, 240);
+    static final Color TEXT_PRIMARY = new Color(15, 23, 42);
+    static final Color TEXT_MUTED = new Color(100, 116, 139);
+    static final Color ACCENT_BLUE = new Color(37, 99, 235);
+    static final Color ACCENT_CYAN = new Color(56, 189, 248);
+    static final Color SUCCESS_GREEN = new Color(16, 185, 129);
+    static final Color DANGER_RED = new Color(220, 38, 38);
+    static final Color SELECTION_BG = new Color(239, 246, 255);
+
+    static JButton crearBoton(String texto, Color fondo, Color textoColor) {
+        JButton btn = new JButton(texto);
+        btn.setBackground(fondo);
+        btn.setForeground(textoColor);
+        btn.setFocusPainted(false);
+        btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        btn.setFont(btn.getFont().deriveFont(Font.BOLD, 13f));
+        btn.setBorder(BorderFactory.createEmptyBorder(9, 16, 9, 16));
+        return btn;
+    }
+
+    static JPanel crearBarraSuperior(String rolEtiqueta, String usuario, Runnable onLogout) {
+        JPanel barra = new JPanel(new BorderLayout());
+        barra.setBackground(DARK_BG);
+        barra.setBorder(new EmptyBorder(14, 20, 14, 20));
+
+        JPanel izquierda = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 0));
+        izquierda.setOpaque(false);
+
+        JLabel marca = new JLabel("BOLETAMASTER");
+        marca.setForeground(Color.WHITE);
+        marca.setFont(marca.getFont().deriveFont(Font.BOLD, 16f));
+
+        JLabel badge = new JLabel("  " + rolEtiqueta + " · " + usuario + "  ");
+        badge.setOpaque(true);
+        badge.setBackground(DARK_CARD);
+        badge.setForeground(ACCENT_CYAN);
+        badge.setFont(badge.getFont().deriveFont(Font.BOLD, 12f));
+        badge.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(DARK_BORDER, 1, true),
+                new EmptyBorder(4, 8, 4, 8)));
+
+        izquierda.add(marca);
+        izquierda.add(badge);
+
+        JButton salir = crearBoton("Cerrar sesión", DARK_CARD, new Color(226, 232, 240));
+        salir.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(DARK_BORDER, 1, true),
+                new EmptyBorder(7, 14, 7, 14)));
+        salir.addActionListener(e -> onLogout.run());
+
+        barra.add(izquierda, BorderLayout.WEST);
+        barra.add(salir, BorderLayout.EAST);
+        return barra;
+    }
+
+    static JPanel crearFilaTarjeta(String tituloPrincipal, String subtitulo, String etiquetaDerecha, Color colorEtiqueta, boolean isSelected) {
+        JPanel card = new JPanel(new BorderLayout(12, 4));
+        card.setBackground(isSelected ? SELECTION_BG : CARD_WHITE);
+        card.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 0, 1, 0, BORDER_LIGHT),
+                new EmptyBorder(12, 16, 12, 16)));
+
+        JPanel textos = new JPanel(new BorderLayout(0, 3));
+        textos.setOpaque(false);
+
+        JLabel lblTitulo = new JLabel(tituloPrincipal);
+        lblTitulo.setForeground(TEXT_PRIMARY);
+        lblTitulo.setFont(lblTitulo.getFont().deriveFont(Font.BOLD, 14f));
+
+        JLabel lblSub = new JLabel(subtitulo);
+        lblSub.setForeground(TEXT_MUTED);
+        lblSub.setFont(lblSub.getFont().deriveFont(Font.PLAIN, 12f));
+
+        textos.add(lblTitulo, BorderLayout.NORTH);
+        textos.add(lblSub, BorderLayout.SOUTH);
+
+        JLabel badge = new JLabel(etiquetaDerecha);
+        badge.setForeground(colorEtiqueta);
+        badge.setFont(badge.getFont().deriveFont(Font.BOLD, 12f));
+
+        card.add(textos, BorderLayout.CENTER);
+        card.add(badge, BorderLayout.EAST);
+        return card;
+    }
+}
+
 class TicketPreviewDialog {
     public static void mostrar(JPanel parent, DatosImpresion datos) {
-        javax.swing.JDialog dialog = new javax.swing.JDialog(
+        JDialog dialog = new JDialog(
                 SwingUtilities.getWindowAncestor(parent),
-                "Imprimir BoletaMaster",
+                "Pase Digital · BoletaMaster",
                 Dialog.ModalityType.APPLICATION_MODAL);
         dialog.setLayout(new BorderLayout());
-        dialog.setMinimumSize(new Dimension(1000, 620));
+        dialog.setMinimumSize(new Dimension(960, 600));
+        dialog.getContentPane().setBackground(UITheme.LIGHT_BG);
 
-        JPanel cuerpo = new JPanel(new BorderLayout());
-        cuerpo.setBorder(new EmptyBorder(10, 10, 10, 10));
+        // Barra superior del modal
+        JPanel top = new JPanel(new BorderLayout());
+        top.setBackground(UITheme.DARK_BG);
+        top.setBorder(new EmptyBorder(12, 18, 12, 18));
+        JLabel tituloModal = new JLabel("VISTA PREVIA DE TIQUETE DIGITAL");
+        tituloModal.setForeground(Color.WHITE);
+        tituloModal.setFont(tituloModal.getFont().deriveFont(Font.BOLD, 14f));
+        JButton cerrar = UITheme.crearBoton("Cerrar", UITheme.DARK_CARD, Color.WHITE);
+        cerrar.addActionListener(e -> dialog.dispose());
+        top.add(tituloModal, BorderLayout.WEST);
+        top.add(cerrar, BorderLayout.EAST);
+        dialog.add(top, BorderLayout.NORTH);
+
+        // Cuerpo principal
+        JPanel cuerpo = new JPanel(new BorderLayout(16, 16));
+        cuerpo.setBackground(UITheme.LIGHT_BG);
+        cuerpo.setBorder(new EmptyBorder(16, 16, 16, 16));
 
         PosterPanel poster = new PosterPanel(datos);
-        poster.setPreferredSize(new Dimension(450, 480));
+        poster.setPreferredSize(new Dimension(430, 440));
         cuerpo.add(poster, BorderLayout.WEST);
 
+        JPanel derecha = new JPanel(new BorderLayout(0, 14));
+        derecha.setOpaque(false);
+
         JPanel detalle = new JPanel(new GridBagLayout());
+        detalle.setBackground(Color.WHITE);
         detalle.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(new java.awt.Color(255, 215, 0)),
-                new EmptyBorder(12, 12, 12, 12)));
+                BorderFactory.createLineBorder(UITheme.BORDER_LIGHT, 1, true),
+                new EmptyBorder(16, 18, 16, 18)));
         GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(4, 4, 4, 4);
+        gbc.insets = new Insets(6, 6, 6, 6);
         gbc.anchor = GridBagConstraints.WEST;
         gbc.fill = GridBagConstraints.HORIZONTAL;
         gbc.gridx = 0;
         gbc.gridy = 0;
 
-        detalle.add(new JLabel("Evento:"), gbc);
-        gbc.gridx = 1;
-        detalle.add(new JLabel(datos.nombreEvento + " - ID " + datos.idEvento), gbc);
+        agregarFilaDetalle(detalle, gbc, "Evento:", datos.nombreEvento + " (" + datos.idEvento + ")");
+        agregarFilaDetalle(detalle, gbc, "ID Tiquete:", "#" + datos.idTiquete);
+        agregarFilaDetalle(detalle, gbc, "Localidad:", datos.localidad);
+        agregarFilaDetalle(detalle, gbc, "Fecha del evento:", datos.fechaEvento);
+        agregarFilaDetalle(detalle, gbc, "Fecha de emisión:", datos.fechaImpresion);
+        agregarFilaDetalle(detalle, gbc, "Valor total:", String.format("$%,.0f COP", datos.precioTotal));
 
-        gbc.gridx = 0; gbc.gridy++;
-        detalle.add(new JLabel("ID Tiquete:"), gbc);
-        gbc.gridx = 1;
-        detalle.add(new JLabel(String.valueOf(datos.idTiquete)), gbc);
+        BufferedImage qrImg = QRUtils.generarQR(datos.payloadQR, 5, 2);
+        JPanel qrCard = new JPanel(new BorderLayout(0, 8));
+        qrCard.setBackground(Color.WHITE);
+        qrCard.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(UITheme.BORDER_LIGHT, 1, true),
+                new EmptyBorder(14, 14, 14, 14)));
+        JLabel qrTitle = new JLabel("CÓDIGO DE VALIDACIÓN QR", JLabel.CENTER);
+        qrTitle.setForeground(UITheme.TEXT_MUTED);
+        qrTitle.setFont(qrTitle.getFont().deriveFont(Font.BOLD, 11f));
+        JLabel qrLabel = new JLabel(new ImageIcon(qrImg), JLabel.CENTER);
+        qrCard.add(qrTitle, BorderLayout.NORTH);
+        qrCard.add(qrLabel, BorderLayout.CENTER);
 
-        gbc.gridx = 0; gbc.gridy++;
-        detalle.add(new JLabel("Localidad:"), gbc);
-        gbc.gridx = 1;
-        detalle.add(new JLabel(datos.localidad), gbc);
-
-        gbc.gridx = 0; gbc.gridy++;
-        detalle.add(new JLabel("Fecha del evento:"), gbc);
-        gbc.gridx = 1;
-        detalle.add(new JLabel(datos.fechaEvento), gbc);
-
-        gbc.gridx = 0; gbc.gridy++;
-        detalle.add(new JLabel("Fecha de impresión:"), gbc);
-        gbc.gridx = 1;
-        detalle.add(new JLabel(datos.fechaImpresion), gbc);
-
-        gbc.gridx = 0; gbc.gridy++;
-        detalle.add(new JLabel("Precio total:"), gbc);
-        gbc.gridx = 1;
-        detalle.add(new JLabel(String.format("$%.2f", datos.precioTotal)), gbc);
-
-        BufferedImage qrImg = QRUtils.generarQR(datos.payloadQR, 6, 2);
-        JLabel qrLabel = new JLabel(new ImageIcon(qrImg));
-        qrLabel.setBorder(BorderFactory.createTitledBorder("QR listo para escanear"));
-        qrLabel.setPreferredSize(new Dimension(qrImg.getWidth() + 40, qrImg.getHeight() + 40));
-
-        JPanel derecha = new JPanel(new BorderLayout());
-        derecha.add(detalle, BorderLayout.CENTER);
-        derecha.add(qrLabel, BorderLayout.EAST);
+        derecha.add(detalle, BorderLayout.NORTH);
+        derecha.add(qrCard, BorderLayout.CENTER);
 
         cuerpo.add(derecha, BorderLayout.CENTER);
         dialog.add(cuerpo, BorderLayout.CENTER);
 
         JTextArea textoPlano = new JTextArea(datos.comoTexto());
         textoPlano.setEditable(false);
+        textoPlano.setRows(4);
+        textoPlano.setBackground(new Color(241, 245, 249));
+        textoPlano.setForeground(UITheme.TEXT_MUTED);
+        textoPlano.setBorder(new EmptyBorder(8, 12, 8, 12));
         dialog.add(new JScrollPane(textoPlano), BorderLayout.SOUTH);
-
-        JButton cerrar = new JButton("Cerrar vista previa");
-        cerrar.addActionListener(e -> dialog.dispose());
-        dialog.add(cerrar, BorderLayout.NORTH);
 
         dialog.pack();
         dialog.setLocationRelativeTo(parent);
         dialog.setVisible(true);
+    }
+
+    private static void agregarFilaDetalle(JPanel panel, GridBagConstraints gbc, String clave, String valor) {
+        gbc.gridx = 0;
+        JLabel k = new JLabel(clave);
+        k.setForeground(UITheme.TEXT_MUTED);
+        k.setFont(k.getFont().deriveFont(Font.BOLD, 12f));
+        panel.add(k, gbc);
+
+        gbc.gridx = 1;
+        JLabel v = new JLabel(valor);
+        v.setForeground(UITheme.TEXT_PRIMARY);
+        v.setFont(v.getFont().deriveFont(Font.PLAIN, 13f));
+        panel.add(v, gbc);
+        gbc.gridy++;
     }
 }
 
 class BannerPanel extends JPanel {
 
     private final List<Evento> eventos;
-    private final List<String> artistas;
-    private final AvatarPreviewPanel preview;
-    private final RotatingLogo logo;
-    private final TileCarousel carousel;
-    private final Map<String, ImageIcon> avatares;
+    private final JList<Evento> listaEventos;
+    private final JLabel lblNombreEvento;
+    private final JLabel lblFechaHora;
+    private final JLabel lblMetricas;
+    private final JLabel lblRecaudo;
 
     BannerPanel(List<Evento> eventosDisponibles) {
-        this.eventos = (eventosDisponibles == null || eventosDisponibles.isEmpty())
-                ? List.of()
-                : eventosDisponibles;
-        this.artistas = List.of("Shakira", "Karol G", "Juanes", "Fonseca", "Morat", "Carlos Vives");
+        this.eventos = (eventosDisponibles == null) ? List.of() : eventosDisponibles;
         setOpaque(false);
-        setPreferredSize(new Dimension(720, 520));
-        setLayout(new BorderLayout(10, 6));
+        setPreferredSize(new Dimension(620, 620));
+        setLayout(new BorderLayout(0, 16));
+        setBorder(new EmptyBorder(24, 24, 24, 24));
 
-        preview = new AvatarPreviewPanel();
-        logo = new RotatingLogo();
-        carousel = new TileCarousel(extraerNombresEventos(), artistas);
-        avatares = crearAvatares();
+        // 1. Encabezado minimalista
+        JPanel header = new JPanel(new BorderLayout(0, 4));
+        header.setOpaque(false);
+        JLabel titulo = new JLabel("BOLETAMASTER");
+        titulo.setForeground(new Color(248, 250, 252));
+        titulo.setFont(titulo.getFont().deriveFont(Font.BOLD, 24f));
 
-        JLabel titulo = new JLabel("<html><div style='text-align:center;'>" 
-                + "<div style='font-size:19px;font-weight:850;letter-spacing:0.5px;'>BOLETAMASTER</div>" 
-                + "<div style='font-size:12px;font-weight:700;'>Tu boletería oficial</div>"
-                + "</div></html>", JLabel.CENTER);
-        titulo.setForeground(Color.WHITE);
-        titulo.setBorder(BorderFactory.createEmptyBorder(4, 12, 4, 12));
-        titulo.setVerticalAlignment(JLabel.CENTER);
+        JLabel subtitulo = new JLabel("Plataforma Oficial de Boletería y Mercado Secundario");
+        subtitulo.setForeground(new Color(148, 163, 184));
+        subtitulo.setFont(subtitulo.getFont().deriveFont(Font.PLAIN, 13f));
 
-        JPanel headerBadge = new JPanel(new BorderLayout()) {
-            @Override
-            protected void paintComponent(java.awt.Graphics g) {
-                super.paintComponent(g);
-                var g2 = (java.awt.Graphics2D) g.create();
-                g2.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
-                GradientPaint gp = new GradientPaint(0, 0, new Color(255, 214, 102, 210), getWidth(), getHeight(), new Color(255, 129, 91, 210));
-                g2.setPaint(gp);
-                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 18, 18);
-                g2.dispose();
-            }
-        };
-        headerBadge.setOpaque(false);
-        headerBadge.setBorder(new EmptyBorder(6, 12, 6, 12));
-        headerBadge.setPreferredSize(new Dimension(640, 64));
-        headerBadge.setMinimumSize(new Dimension(600, 60));
-        headerBadge.setMaximumSize(new Dimension(Integer.MAX_VALUE, 78));
-        headerBadge.add(titulo, BorderLayout.CENTER);
+        header.add(titulo, BorderLayout.NORTH);
+        header.add(subtitulo, BorderLayout.SOUTH);
+        add(header, BorderLayout.NORTH);
 
-        JPanel contenido = new JPanel(new BorderLayout());
-        contenido.setOpaque(false);
-        contenido.setBorder(new EmptyBorder(10, 16, 10, 10));
+        // 2. Cartelera estática de eventos reales
+        JPanel centro = new JPanel(new BorderLayout(0, 8));
+        centro.setOpaque(false);
+        JLabel lblCartelera = new JLabel("CARTELERA DISPONIBLE (Selecciona un evento)");
+        lblCartelera.setForeground(UITheme.ACCENT_CYAN);
+        lblCartelera.setFont(lblCartelera.getFont().deriveFont(Font.BOLD, 11f));
+        centro.add(lblCartelera, BorderLayout.NORTH);
 
-        JPanel pistaCarrusel = new JPanel(new BorderLayout());
-        pistaCarrusel.setOpaque(false);
-        pistaCarrusel.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(new Color(255, 255, 255, 90), 1, true),
-                new EmptyBorder(12, 12, 12, 12)));
-        carousel.setPreferredSize(new Dimension(600, 300));
-        carousel.setHoverListener(this::actualizarPreviewDesdeCarousel);
-        pistaCarrusel.add(carousel, BorderLayout.CENTER);
+        listaEventos = new JList<>(eventos.toArray(Evento[]::new));
+        listaEventos.setOpaque(false);
+        listaEventos.setBackground(UITheme.DARK_CARD);
+        listaEventos.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        listaEventos.setCellRenderer((list, ev, index, isSelected, cellHasFocus) -> {
+            JPanel card = new JPanel(new BorderLayout(10, 4));
+            card.setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createMatteBorder(0, 0, 1, 0, UITheme.DARK_BORDER),
+                    new EmptyBorder(12, 14, 12, 14)));
+            card.setBackground(isSelected ? UITheme.ACCENT_BLUE : UITheme.DARK_CARD);
 
-        contenido.add(headerBadge, BorderLayout.NORTH);
-        contenido.add(pistaCarrusel, BorderLayout.CENTER);
+            JLabel nombre = new JLabel(ev.getNombre());
+            nombre.setForeground(Color.WHITE);
+            nombre.setFont(nombre.getFont().deriveFont(Font.BOLD, 14f));
 
-        add(contenido, BorderLayout.CENTER);
+            JLabel fecha = new JLabel(ev.getFecha() + " · " + ev.getHora());
+            fecha.setForeground(isSelected ? new Color(219, 234, 254) : new Color(148, 163, 184));
+            fecha.setFont(fecha.getFont().deriveFont(Font.PLAIN, 12f));
 
-        JScrollPane previewScroll = new JScrollPane(preview);
-        previewScroll.setOpaque(false);
-        previewScroll.getViewport().setOpaque(false);
-        previewScroll.setBorder(BorderFactory.createEmptyBorder());
-        previewScroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
-        previewScroll.setVerticalScrollBarPolicy(ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED);
-        previewScroll.setPreferredSize(preview.getPreferredSize());
-        add(previewScroll, BorderLayout.EAST);
-        add(logo, BorderLayout.SOUTH);
-    }
-
-    private List<String> extraerNombresEventos() {
-        if (eventos.isEmpty()) {
-            return List.of("Concierto Andes", "Festival Pacífico", "Teatro Central", "Derby Andino");
-        }
-        return eventos.stream()
-                .map(Evento::getNombre)
-                .filter(Objects::nonNull)
-                .distinct()
-                .collect(Collectors.toList());
-    }
-
-    private ImageIcon crearAvatar(String nombre, Color base) {
-        int size = 96;
-        BufferedImage img = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
-        var g2 = (java.awt.Graphics2D) img.getGraphics();
-        g2.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
-        GradientPaint gp = new GradientPaint(0, 0, base, size, size, base.brighter());
-        g2.setPaint(gp);
-        g2.fillRoundRect(0, 0, size, size, 20, 20);
-        g2.setColor(new Color(255, 255, 255, 210));
-        g2.setFont(g2.getFont().deriveFont(java.awt.Font.BOLD, 28f));
-        String iniciales = nombre.length() <= 2 ? nombre.toUpperCase() : nombre.substring(0, 2).toUpperCase();
-        FontMetrics fm = g2.getFontMetrics();
-        int tx = (size - fm.stringWidth(iniciales)) / 2;
-        int ty = (size + fm.getAscent()) / 2 - 6;
-        g2.drawString(iniciales, tx, ty);
-        g2.setColor(new Color(0, 0, 0, 60));
-        g2.drawRoundRect(2, 2, size - 4, size - 4, 18, 18);
-        g2.dispose();
-        return new ImageIcon(img);
-    }
-
-    private Map<String, ImageIcon> crearAvatares() {
-        java.util.Map<String, ImageIcon> mapa = new java.util.HashMap<>();
-        List<String> nombresEventos = extraerNombresEventos();
-        Color baseEventos = new Color(245, 199, 83);
-        Color baseArtistas = new Color(111, 203, 255);
-        nombresEventos.forEach(ev -> mapa.put(ev, crearAvatar(ev, baseEventos.darker())));
-        artistas.forEach(ar -> mapa.put(ar, crearAvatar(ar, baseArtistas.darker())));
-        return mapa;
-    }
-
-    private void actualizarPreviewDesdeCarousel(String item) {
-        if (item == null) {
-            preview.restaurarMensaje();
-        } else {
-            Evento evento = buscarEvento(item);
-            if (evento != null) {
-                String capacidad = evento.getCapacidadMaxima() > 0
-                        ? Integer.toString(evento.getCapacidadMaxima())
-                        : "capacidad por anunciar";
-                double porcentaje = evento.getPorcentajeVenta();
-                double recaudo = calcularRecaudo(evento);
-                String infoProyecto = envolverInfo(String.format("%s · Vendidos %d/%s (%.1f%%) · Recaudo $%,.0f · %s %s",
-                        evento.getNombre(), evento.getVendidos(), capacidad, porcentaje, recaudo,
-                        evento.getFecha(), evento.getHora()));
-
-                preview.actualizarNarrativa(item, avatares.get(item),
-                        preview.generarLogrosCortos(item),
-                        infoProyecto);
-            } else {
-                preview.actualizarNarrativa(item, avatares.get(item),
-                        preview.generarLogrosCortos(item),
-                        envolverInfo("Cartel global en rotación con artistas invitados"));
-            }
-        }
-    }
-
-    private String envolverInfo(String texto) {
-        if (texto == null) {
-            return "";
-        }
-        String[] partes = texto.split("·");
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < partes.length; i++) {
-            if (i > 0) {
-                sb.append(" · ");
-            }
-            sb.append(partes[i].trim());
-            if (i < partes.length - 1) {
-                sb.append("\n");
-            }
-        }
-        return sb.toString();
-    }
-
-    private double calcularRecaudo(Evento evento) {
-        return evento.getTiquetes().stream()
-                .mapToDouble(Tiquete::calcularValorTotal)
-                .sum();
-    }
-
-    private Evento buscarEvento(String nombre) {
-        if (nombre == null) {
-            return null;
-        }
-        return eventos.stream()
-                .filter(e -> nombre.equalsIgnoreCase(e.getNombre()))
-                .findFirst()
-                .orElse(null);
-    }
-
-    @Override
-    protected void paintComponent(java.awt.Graphics g) {
-        super.paintComponent(g);
-        var g2 = (java.awt.Graphics2D) g.create();
-        g2.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
-        g2.setPaint(new GradientPaint(0, 0, new Color(12, 18, 48), getWidth(), getHeight(), new Color(46, 109, 172)));
-        g2.fillRoundRect(0, 0, getWidth(), getHeight(), 32, 32);
-        g2.setComposite(AlphaComposite.SrcOver.derive(0.08f));
-        var rnd = new Random(11);
-        for (int i = 0; i < 18; i++) {
-            int w = 90 + rnd.nextInt(120);
-            int h = 70 + rnd.nextInt(140);
-            int x = rnd.nextInt(Math.max(1, getWidth() - w));
-            int y = rnd.nextInt(Math.max(1, getHeight() - h));
-            g2.setPaint(new GradientPaint(x, y,
-                    new Color(245, 71, 119, 140),
-                    x + w, y + h,
-                    new Color(255, 193, 7, 140)));
-            g2.fillRoundRect(x, y, w, h, 22, 22);
-        }
-        g2.dispose();
-    }
-}
-
-class AvatarPreviewPanel extends JPanel {
-    private final JLabel titulo;
-    private final JLabel destacado;
-    private final JTextArea descripcion;
-    private final JTextArea descripcionExtra;
-    private final JPanel badgesPanel;
-    private final JTextArea premios;
-    private final JLabel avatar;
-    private final JTextArea infoProyecto;
-
-    AvatarPreviewPanel() {
-        super(new BorderLayout());
-        setOpaque(false);
-        setPreferredSize(new Dimension(320, 580));
-
-        titulo = new JLabel("Mover para ver el artista/evento", JLabel.CENTER);
-        titulo.setForeground(Color.WHITE);
-        titulo.setFont(titulo.getFont().deriveFont(java.awt.Font.BOLD, 15f));
-        titulo.setBorder(new EmptyBorder(6, 0, 6, 0));
-
-        destacado = new JLabel("", JLabel.CENTER);
-        destacado.setForeground(new Color(255, 236, 179));
-        destacado.setFont(destacado.getFont().deriveFont(java.awt.Font.BOLD, 14f));
-        destacado.setBorder(new EmptyBorder(2, 6, 6, 6));
-
-        avatar = new JLabel();
-        avatar.setHorizontalAlignment(JLabel.CENTER);
-        avatar.setBorder(new EmptyBorder(4, 0, 6, 0));
-
-        descripcion = new JTextArea();
-        descripcion.setEditable(false);
-        descripcion.setOpaque(false);
-        descripcion.setForeground(new Color(228, 236, 250));
-        descripcion.setFont(descripcion.getFont().deriveFont(java.awt.Font.PLAIN, 12.5f));
-        descripcion.setLineWrap(true);
-        descripcion.setWrapStyleWord(true);
-        descripcion.setBorder(new EmptyBorder(4, 10, 4, 10));
-        descripcion.setRows(6);
-        descripcion.setMaximumSize(new Dimension(280, 220));
-
-        descripcionExtra = new JTextArea();
-        descripcionExtra.setEditable(false);
-        descripcionExtra.setOpaque(false);
-        descripcionExtra.setForeground(new Color(213, 226, 247));
-        descripcionExtra.setFont(descripcionExtra.getFont().deriveFont(java.awt.Font.PLAIN, 12f));
-        descripcionExtra.setLineWrap(true);
-        descripcionExtra.setWrapStyleWord(true);
-        descripcionExtra.setBorder(new EmptyBorder(0, 10, 6, 10));
-        descripcionExtra.setRows(4);
-        descripcionExtra.setMaximumSize(new Dimension(280, 170));
-
-        badgesPanel = new JPanel();
-        badgesPanel.setLayout(new javax.swing.BoxLayout(badgesPanel, javax.swing.BoxLayout.Y_AXIS));
-        badgesPanel.setOpaque(false);
-        badgesPanel.setBorder(new EmptyBorder(6, 8, 6, 8));
-
-        premios = new JTextArea();
-        premios.setEditable(false);
-        premios.setOpaque(false);
-        premios.setForeground(new Color(239, 247, 255));
-        premios.setFont(premios.getFont().deriveFont(java.awt.Font.BOLD, 12.5f));
-        premios.setBorder(new EmptyBorder(10, 12, 10, 12));
-        premios.setLineWrap(true);
-        premios.setWrapStyleWord(true);
-        premios.setRows(10);
-        premios.setAlignmentX(CENTER_ALIGNMENT);
-        premios.setMaximumSize(new Dimension(280, 260));
-        premios.setPreferredSize(new Dimension(280, 230));
-        premios.setMinimumSize(new Dimension(260, 200));
-
-        JPanel tarjeta = new JPanel() {
-            @Override
-            protected void paintComponent(java.awt.Graphics g) {
-                super.paintComponent(g);
-                var g2 = (java.awt.Graphics2D) g.create();
-                g2.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
-                GradientPaint gp = new GradientPaint(0, 0, new Color(24, 44, 92, 210),
-                        getWidth(), getHeight(), new Color(38, 102, 142, 220));
-                g2.setPaint(gp);
-                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 18, 18);
-                g2.setColor(new Color(255, 255, 255, 60));
-                g2.drawRoundRect(2, 2, getWidth() - 4, getHeight() - 4, 16, 16);
-                g2.dispose();
-            }
-        };
-        tarjeta.setOpaque(false);
-        tarjeta.setBorder(new EmptyBorder(12, 12, 12, 12));
-        tarjeta.setLayout(new javax.swing.BoxLayout(tarjeta, javax.swing.BoxLayout.Y_AXIS));
-
-        tarjeta.add(avatar);
-        tarjeta.add(destacado);
-        tarjeta.add(descripcion);
-        tarjeta.add(descripcionExtra);
-        tarjeta.add(badgesPanel);
-        tarjeta.add(premios);
-
-        add(titulo, BorderLayout.NORTH);
-        add(tarjeta, BorderLayout.CENTER);
-
-        infoProyecto = new JTextArea();
-        infoProyecto.setEditable(false);
-        infoProyecto.setOpaque(false);
-        infoProyecto.setForeground(new Color(16, 32, 64));
-        infoProyecto.setFont(infoProyecto.getFont().deriveFont(java.awt.Font.BOLD, 12.5f));
-        infoProyecto.setBorder(new EmptyBorder(8, 10, 10, 10));
-        infoProyecto.setLineWrap(true);
-        infoProyecto.setWrapStyleWord(true);
-        infoProyecto.setRows(5);
-        infoProyecto.setFocusable(false);
-        infoProyecto.setAlignmentX(CENTER_ALIGNMENT);
-
-        JPanel franja = new JPanel(new BorderLayout()) {
-            @Override
-            protected void paintComponent(java.awt.Graphics g) {
-                super.paintComponent(g);
-                var g2 = (java.awt.Graphics2D) g.create();
-                g2.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
-                GradientPaint gp = new GradientPaint(0, 0, new Color(255, 224, 138, 220),
-                        getWidth(), 0, new Color(255, 178, 102, 230));
-                g2.setPaint(gp);
-                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 14, 14);
-                g2.dispose();
-            }
-        };
-        franja.setOpaque(false);
-        franja.setBorder(new EmptyBorder(10, 8, 12, 8));
-        franja.setPreferredSize(new Dimension(280, 118));
-        franja.add(infoProyecto, BorderLayout.CENTER);
-
-        add(franja, BorderLayout.SOUTH);
-
-        restaurarMensaje();
-    }
-
-    void actualizarNarrativa(String nombre, ImageIcon icon, List<String> logros, String infoExterior) {
-        titulo.setText(nombre);
-        destacado.setText(generarDescripcionCorta(nombre));
-        String narrativa = generarNarrativaExtendida(nombre);
-        SegmentoTexto segmentos = dividirNarrativa(narrativa);
-        descripcion.setText(segmentos.arriba());
-        descripcionExtra.setText(segmentos.abajo());
-        descripcionExtra.setVisible(!segmentos.abajo().isBlank());
-        actualizarBadges(logros);
-        premios.setText(generarPremios(nombre));
-        avatar.setIcon(icon);
-        infoProyecto.setText(limpiarHtml(infoExterior));
-    }
-
-    void restaurarMensaje() {
-        titulo.setText("Mover para ver el artista/evento");
-        destacado.setText("Artistas globales y eventos top en BoletaMaster");
-        descripcion.setText("Descubre recitales, festivales y temporadas de teatro."
-                + " Pasa el cursor por los mosaicos para leer reseñas dinámicas.");
-        descripcionExtra.setText("Explora los detalles en la franja inferior: ventas, aforo y recaudo en tiempo real.");
-        descripcionExtra.setVisible(true);
-        actualizarBadges(List.of("Cartel internacional", "Experiencia inmersiva", "Setlist de hits"));
-        premios.setText("Premios y reconocimientos aparecerán aquí");
-        avatar.setIcon(null);
-        infoProyecto.setText("Datos reales del evento aparecerán aquí abajo");
-    }
-
-    private void actualizarBadges(List<String> logros) {
-        badgesPanel.removeAll();
-        List<String> entradas = logros.isEmpty()
-                ? List.of("Headliner", "Gira global", "Colaboraciones")
-                : logros;
-        for (String logro : entradas) {
-            String wrapped = formatearLogro(logro);
-            JLabel chip = new JLabel(wrapped);
-            chip.setOpaque(true);
-            chip.setBackground(new Color(255, 255, 255, 215));
-            chip.setForeground(new Color(35, 54, 96));
-            chip.setBorder(BorderFactory.createEmptyBorder(6, 10, 6, 10));
-            chip.setFont(chip.getFont().deriveFont(java.awt.Font.BOLD, 11f));
-            chip.setAlignmentX(LEFT_ALIGNMENT);
-            chip.setMaximumSize(new Dimension(240, Integer.MAX_VALUE));
-            chip.setPreferredSize(new Dimension(230, chip.getPreferredSize().height + 8));
-            badgesPanel.add(chip);
-        }
-        badgesPanel.revalidate();
-        badgesPanel.repaint();
-    }
-
-    private String formatearLogro(String logro) {
-        String limpio = limpiarHtml(logro == null ? "" : logro).trim();
-        if (limpio.isBlank()) {
-            limpio = "Destacado";
-        }
-        String envuelto = envolverPalabras(limpio.toUpperCase(), 18);
-        return String.format("<html><div style='max-width:%dpx;text-align:left;white-space:normal;word-wrap:break-word;'>%s</div></html>",
-                222, envuelto);
-    }
-
-    private String envolverPalabras(String texto, int maxPorLinea) {
-        StringBuilder sb = new StringBuilder();
-        int longitudActual = 0;
-        for (String palabra : texto.split("\\s+")) {
-            if (longitudActual + palabra.length() + (longitudActual == 0 ? 0 : 1) > maxPorLinea) {
-                sb.append("<br>");
-                sb.append(palabra);
-                longitudActual = palabra.length();
-            } else {
-                if (longitudActual > 0) {
-                    sb.append(' ');
-                }
-                sb.append(palabra);
-                longitudActual += palabra.length() + (longitudActual == 0 ? 0 : 1);
-            }
-        }
-        return sb.toString();
-    }
-
-    private String generarPremios(String nombre) {
-        String[] premiosPosibles = {
-                "Latingram a Álbum del Año", "Billboard Tour Estelar", "Premio Shock a Artista del Público", "Sesión MTV Unplugged",
-                "Embajador streaming global", "Headliner de festivales andinos", "Gira sold out en 12 ciudades", "Colaboración viral en TikTok"
-        };
-        int hash = Math.abs(nombre.hashCode());
-        return premiosPosibles[hash % premiosPosibles.length];
-    }
-
-    private String generarDescripcionCorta(String nombre) {
-        String[] descripciones = {
-                "Show envolvente con visuales inmersivos",
-                "Fusión de ritmos latinos y pop alternativo",
-                "Narrativa poderosa con banda en vivo",
-                "Setlist curado para cantar de principio a fin",
-                "Coreografías icónicas y coros masivos",
-                "Invitados sorpresa y arreglos exclusivos"
-        };
-        int idx = Math.abs(nombre.toLowerCase().hashCode()) % descripciones.length;
-        return descripciones[idx];
-    }
-
-    private String generarNarrativaExtendida(String nombre) {
-        String[] textos = {
-                "Leyenda del pop que recorre su catálogo con arreglos acústicos y momentos íntimos para el público.",
-                "Artista colombiano que mezcla folk, electrónica y ritmos urbanos, con visuales inspirados en paisajes andinos.",
-                "Banda que se reinventó con un tour de estadio, coreografías vibrantes y mensajes de diversidad cultural.",
-                "Show que alterna himnos de estadio con baladas premiadas, reforzando su legado en premios internacionales.",
-                "Presentación inmersiva con pantallas 360°, invitados sorpresa y un setlist diseñado para cantar a grito herido.",
-                "Proyecto que celebra sus colaboraciones globales y estrena un sencillo exclusivo para la gira BoletaMaster."
-        };
-        int idx = Math.abs((nombre + " narrativa").hashCode()) % textos.length;
-        return textos[idx];
-    }
-
-    private SegmentoTexto dividirNarrativa(String texto) {
-        int limite = 165;
-        if (texto.length() <= limite) {
-            return new SegmentoTexto(texto, "");
-        }
-        int corte = texto.lastIndexOf(' ', limite);
-        if (corte <= 0) {
-            corte = limite;
-        }
-        String arriba = texto.substring(0, corte).trim();
-        String abajo = texto.substring(corte).trim();
-        return new SegmentoTexto(arriba, abajo);
-    }
-
-    List<String> generarLogrosCortos(String nombre) {
-        String[] logros = {
-                "Grammy Latino a Mejor Álbum Pop",
-                "Billboard Hot Tour",
-                "Sesión MTV en vivo",
-                "Gira SoldOut Bogotá/Medellín",
-                "Top 5 Spotify Colombia",
-                "Headliner Estéreo Picnic",
-                "Premio Shock a la innovación",
-                "Colaboración global con DJs",
-                "Banda sonora de serie", "Tendencia TikTok"
-        };
-        Random r = new Random(Math.abs(nombre.hashCode()));
-        return java.util.stream.IntStream.range(0, 4)
-                .mapToObj(i -> logros[(r.nextInt(logros.length))])
-                .distinct()
-                .limit(4)
-                .collect(Collectors.toList());
-    }
-
-    private record SegmentoTexto(String arriba, String abajo) {
-    }
-
-    private String limpiarHtml(String texto) {
-        if (texto == null) {
-            return "";
-        }
-        String normalizado = texto
-                .replace("<br>", "\n")
-                .replace("<br/>", "\n")
-                .replace("<br />", "\n");
-        return normalizado.replaceAll("<[^>]+>", "").trim();
-    }
-}
-
-class RotatingLogo extends JPanel {
-    private double angulo = 0;
-    private final javax.swing.Timer timer;
-
-    RotatingLogo() {
-        setOpaque(false);
-        setPreferredSize(new Dimension(200, 120));
-        timer = new javax.swing.Timer(70, e -> {
-            angulo += Math.toRadians(3);
-            repaint();
+            card.add(nombre, BorderLayout.WEST);
+            card.add(fecha, BorderLayout.EAST);
+            return card;
         });
-        timer.start();
+
+        JScrollPane scroll = new JScrollPane(listaEventos);
+        scroll.setBorder(BorderFactory.createLineBorder(UITheme.DARK_BORDER, 1, true));
+        scroll.getViewport().setBackground(UITheme.DARK_CARD);
+        centro.add(scroll, BorderLayout.CENTER);
+        add(centro, BorderLayout.CENTER);
+
+        // 3. Tarjeta inferior de métricas en vivo
+        JPanel detalleCard = new JPanel(new GridBagLayout()) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                var g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(UITheme.DARK_CARD);
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 16, 16);
+                g2.setColor(new Color(56, 189, 248, 120));
+                g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 16, 16);
+                g2.dispose();
+            }
+        };
+        detalleCard.setOpaque(false);
+        detalleCard.setBorder(new EmptyBorder(14, 16, 14, 16));
+
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.gridx = 0;
+        gbc.gridy = 0;
+        gbc.weightx = 1.0;
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        gbc.insets = new Insets(2, 0, 2, 0);
+
+        lblNombreEvento = new JLabel("Selecciona un evento de la cartelera");
+        lblNombreEvento.setForeground(new Color(248, 250, 252));
+        lblNombreEvento.setFont(lblNombreEvento.getFont().deriveFont(Font.BOLD, 15f));
+        detalleCard.add(lblNombreEvento, gbc);
+
+        gbc.gridy++;
+        lblFechaHora = new JLabel("Consulta disponibilidad y estado de ventas en tiempo real");
+        lblFechaHora.setForeground(new Color(148, 163, 184));
+        lblFechaHora.setFont(lblFechaHora.getFont().deriveFont(Font.PLAIN, 12f));
+        detalleCard.add(lblFechaHora, gbc);
+
+        gbc.gridy++;
+        gbc.insets = new Insets(8, 0, 2, 0);
+        lblMetricas = new JLabel("Aforo: -- / --");
+        lblMetricas.setForeground(UITheme.ACCENT_CYAN);
+        lblMetricas.setFont(lblMetricas.getFont().deriveFont(Font.BOLD, 13f));
+        detalleCard.add(lblMetricas, gbc);
+
+        gbc.gridy++;
+        gbc.insets = new Insets(2, 0, 0, 0);
+        lblRecaudo = new JLabel("Recaudo acumulado: $0");
+        lblRecaudo.setForeground(new Color(52, 211, 153));
+        lblRecaudo.setFont(lblRecaudo.getFont().deriveFont(Font.BOLD, 13f));
+        detalleCard.add(lblRecaudo, gbc);
+
+        add(detalleCard, BorderLayout.SOUTH);
+
+        listaEventos.addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting()) {
+                actualizarDetalle(listaEventos.getSelectedValue());
+            }
+        });
+
+        if (!eventos.isEmpty()) {
+            listaEventos.setSelectedIndex(0);
+        }
+    }
+
+    private void actualizarDetalle(Evento ev) {
+        if (ev == null) return;
+        lblNombreEvento.setText(ev.getNombre() + " (" + ev.getIdEvento() + ")");
+        lblFechaHora.setText("Fecha programada: " + ev.getFecha() + " a las " + ev.getHora());
+        String cap = ev.getCapacidadMaxima() > 0 ? String.valueOf(ev.getCapacidadMaxima()) : "N/A";
+        lblMetricas.setText(String.format("Ocupación: %d / %s tiquetes (%.1f%%)",
+                ev.getVendidos(), cap, ev.getPorcentajeVenta()));
+        double recaudo = ev.getTiquetes().stream().mapToDouble(Tiquete::calcularValorTotal).sum();
+        lblRecaudo.setText(String.format("Recaudo acumulado: $%,.0f COP", recaudo));
     }
 
     @Override
-    protected void paintComponent(java.awt.Graphics g) {
+    protected void paintComponent(Graphics g) {
         super.paintComponent(g);
-        var g2 = (java.awt.Graphics2D) g.create();
-        g2.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
-        int cx = getWidth() / 2;
-        int cy = getHeight() / 2;
-        int r = Math.min(getWidth(), getHeight()) / 2 - 14;
-
-        g2.setColor(new Color(255, 255, 255, 40));
-        g2.fillOval(cx - r, cy - r, r * 2, r * 2);
-        g2.setStroke(new java.awt.BasicStroke(2f));
-        g2.setColor(new Color(245, 199, 83, 200));
-        g2.drawOval(cx - r, cy - r, r * 2, r * 2);
-
-        for (int i = 0; i < 5; i++) {
-            double a = angulo + i * (Math.PI * 2 / 5);
-            int px = cx + (int) (Math.cos(a) * r);
-            int py = cy + (int) (Math.sin(a) * r);
-            g2.setColor(i % 2 == 0 ? new Color(245, 71, 119) : new Color(111, 203, 255));
-            g2.fillOval(px - 8, py - 8, 16, 16);
-        }
-
-        g2.setColor(Color.WHITE);
-        g2.setFont(getFont().deriveFont(java.awt.Font.BOLD, 18f));
-        String texto = "BoletaMaster";
-        FontMetrics fm = g2.getFontMetrics();
-        g2.drawString(texto, cx - fm.stringWidth(texto) / 2, cy + fm.getAscent() / 2);
+        var g2 = (Graphics2D) g.create();
+        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g2.setPaint(new GradientPaint(0, 0, UITheme.DARK_BG, getWidth(), getHeight(), UITheme.DARK_CARD));
+        g2.fillRect(0, 0, getWidth(), getHeight());
         g2.dispose();
     }
 }
 
-class TileCarousel extends JPanel {
-    private final List<String> items;
-    private final javax.swing.Timer timer;
-    private Consumer<String> hoverListener;
-    private final java.util.List<TileButton> tiles = new java.util.ArrayList<>();
-    private int pagina = 0;
+enum RolSeleccionado { CLIENTE, ADMIN, ORGANIZADOR }
 
-    TileCarousel(List<String> eventos, List<String> artistas) {
-        setOpaque(false);
-        setLayout(new java.awt.GridLayout(2, 2, 12, 12));
-        this.items = prepararItems(eventos, artistas);
-
-        for (int i = 0; i < 4; i++) {
-            TileButton btn = new TileButton();
-            btn.setFont(btn.getFont().deriveFont(java.awt.Font.BOLD, 16f));
-            btn.addMouseListener(new java.awt.event.MouseAdapter() {
-                @Override
-                public void mouseEntered(java.awt.event.MouseEvent e) {
-                    notificarHover((String) btn.getClientProperty("item"));
-                }
-
-                @Override
-                public void mouseExited(java.awt.event.MouseEvent e) {
-                    notificarHover(null);
-                }
-            });
-            tiles.add(btn);
-            add(btn);
-        }
-
-        timer = new javax.swing.Timer(1700, e -> avanzar());
-        timer.start();
-        actualizarTiles();
-    }
-
-    void setHoverListener(Consumer<String> listener) {
-        this.hoverListener = listener;
-    }
-
-    private void avanzar() {
-        int paginasTotales = (int) Math.ceil(items.size() / 4.0);
-        pagina = (pagina + 1) % Math.max(1, paginasTotales);
-        actualizarTiles();
-    }
-
-    private void actualizarTiles() {
-        for (int i = 0; i < tiles.size(); i++) {
-            int idx = (pagina * 4 + i) % items.size();
-            String texto = items.get(idx);
-            Color color = generarColor(idx);
-            TileButton btn = tiles.get(i);
-            btn.setColor(color);
-            btn.setText(texto.toUpperCase());
-            btn.putClientProperty("item", texto);
-        }
-        revalidate();
-        repaint();
-    }
-
-    private Color generarColor(int index) {
-        float hue = (index * 0.11f) % 1.0f;
-        float saturation = 0.70f;
-        float brightness = 0.95f;
-        return Color.getHSBColor(hue, saturation, brightness);
-    }
-
-    private void notificarHover(String texto) {
-        if (hoverListener != null) {
-            hoverListener.accept(texto);
-        }
-    }
-
-    private static List<String> prepararItems(List<String> eventos, List<String> artistas) {
-        List<String> lista = new java.util.ArrayList<>();
-        if (eventos != null) {
-            lista.addAll(eventos);
-        }
-        if (artistas != null) {
-            lista.addAll(artistas);
-        }
-        if (lista.isEmpty()) {
-            lista.addAll(List.of("BoletaMaster", "Conciertos", "Festivales", "Teatro"));
-        }
-        while (lista.size() < 8) {
-            lista.addAll(new java.util.ArrayList<>(lista));
-        }
-        return lista;
-    }
+interface LoginHandler {
+    void onLogin(RolSeleccionado rol, String login, String password);
 }
 
-class TileButton extends JButton {
-    private Color color = new Color(255, 193, 7);
+class LoginPanel extends JPanel {
 
-    TileButton() {
-        setFocusPainted(false);
-        setBorder(BorderFactory.createEmptyBorder(18, 14, 18, 14));
-        setForeground(Color.WHITE);
-        setContentAreaFilled(false);
-        setHorizontalAlignment(JLabel.CENTER);
-        setVerticalAlignment(JLabel.CENTER);
+    private LoginHandler handler;
+    private final List<Evento> eventos;
+
+    public LoginPanel(List<Evento> eventos) {
+        super(new BorderLayout());
+        this.eventos = eventos == null ? List.of() : eventos;
+        construir();
     }
 
-    void setColor(Color color) {
-        this.color = color;
-        repaint();
+    private void construir() {
+        setBackground(UITheme.LIGHT_BG);
+
+        JPanel formulario = new JPanel(new GridBagLayout());
+        formulario.setOpaque(false);
+        formulario.setBorder(new EmptyBorder(40, 40, 40, 40));
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(6, 4, 6, 4);
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        gbc.weightx = 1.0;
+
+        JLabel badge = new JLabel("ACCESO AL SISTEMA");
+        badge.setFont(badge.getFont().deriveFont(Font.BOLD, 11f));
+        badge.setForeground(UITheme.ACCENT_BLUE);
+        gbc.gridx = 0;
+        gbc.gridy = 0;
+        formulario.add(badge, gbc);
+
+        JLabel titulo = new JLabel("Iniciar Sesión");
+        titulo.setFont(titulo.getFont().deriveFont(Font.BOLD, 24f));
+        titulo.setForeground(UITheme.TEXT_PRIMARY);
+        gbc.gridy++;
+        gbc.insets = new Insets(2, 4, 18, 4);
+        formulario.add(titulo, gbc);
+
+        gbc.insets = new Insets(6, 4, 4, 4);
+        gbc.gridy++;
+        JLabel lblRol = new JLabel("Tipo de cuenta");
+        lblRol.setFont(lblRol.getFont().deriveFont(Font.BOLD, 12f));
+        lblRol.setForeground(new Color(51, 65, 85));
+        formulario.add(lblRol, gbc);
+
+        gbc.gridy++;
+        gbc.insets = new Insets(0, 4, 12, 4);
+        JComboBox<RolSeleccionado> roles = new JComboBox<>(RolSeleccionado.values());
+        roles.setPreferredSize(new Dimension(280, 36));
+        formulario.add(roles, gbc);
+
+        gbc.gridy++;
+        gbc.insets = new Insets(4, 4, 4, 4);
+        JLabel lblUser = new JLabel("Usuario");
+        lblUser.setFont(lblUser.getFont().deriveFont(Font.BOLD, 12f));
+        lblUser.setForeground(new Color(51, 65, 85));
+        formulario.add(lblUser, gbc);
+
+        gbc.gridy++;
+        gbc.insets = new Insets(0, 4, 12, 4);
+        JTextField loginField = new JTextField(20);
+        loginField.setPreferredSize(new Dimension(280, 36));
+        formulario.add(loginField, gbc);
+
+        gbc.gridy++;
+        gbc.insets = new Insets(4, 4, 4, 4);
+        JLabel lblPass = new JLabel("Contraseña");
+        lblPass.setFont(lblPass.getFont().deriveFont(Font.BOLD, 12f));
+        lblPass.setForeground(new Color(51, 65, 85));
+        formulario.add(lblPass, gbc);
+
+        gbc.gridy++;
+        gbc.insets = new Insets(0, 4, 20, 4);
+        JPasswordField passwordField = new JPasswordField(20);
+        passwordField.setPreferredSize(new Dimension(280, 36));
+        formulario.add(passwordField, gbc);
+
+        JButton ingresar = UITheme.crearBoton("Ingresar a la plataforma", UITheme.ACCENT_BLUE, Color.WHITE);
+        ingresar.setFont(ingresar.getFont().deriveFont(Font.BOLD, 14f));
+        gbc.gridy++;
+        gbc.insets = new Insets(4, 4, 4, 4);
+        formulario.add(ingresar, gbc);
+
+        ingresar.addActionListener(e -> {
+            if (handler != null) {
+                handler.onLogin((RolSeleccionado) roles.getSelectedItem(),
+                        loginField.getText().trim(),
+                        new String(passwordField.getPassword()));
+            }
+        });
+
+        BannerPanel banner = new BannerPanel(eventos);
+        add(banner, BorderLayout.WEST);
+        add(formulario, BorderLayout.CENTER);
     }
 
-    @Override
-    protected void paintComponent(java.awt.Graphics g) {
-        var g2 = (java.awt.Graphics2D) g.create();
-        g2.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
-        GradientPaint gp = new GradientPaint(0, 0, color, getWidth(), getHeight(), color.brighter());
-        g2.setPaint(gp);
-        g2.fillRoundRect(0, 0, getWidth(), getHeight(), 24, 24);
-        g2.setColor(new Color(255, 255, 255, 60));
-        g2.drawRoundRect(2, 2, getWidth() - 4, getHeight() - 4, 22, 22);
-        g2.dispose();
-        super.paintComponent(g);
+    public void setOnLogin(LoginHandler handler) {
+        this.handler = handler;
     }
 }
 
@@ -903,56 +604,62 @@ class PosterPanel extends JPanel {
 
     PosterPanel(DatosImpresion datos) {
         this.datos = datos;
-        setPreferredSize(new Dimension(450, 480));
+        setPreferredSize(new Dimension(430, 440));
+        setOpaque(false);
     }
 
     @Override
-    protected void paintComponent(java.awt.Graphics g) {
+    protected void paintComponent(Graphics g) {
         super.paintComponent(g);
-        var g2 = (java.awt.Graphics2D) g.create();
-        g2.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+        var g2 = (Graphics2D) g.create();
+        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
-        GradientPaint fondo = new GradientPaint(0, 0, new Color(10, 0, 36),
-                getWidth(), getHeight(), new Color(91, 35, 121));
+        // Tarjeta estilo boarding pass minimalista
+        GradientPaint fondo = new GradientPaint(0, 0, UITheme.DARK_BG,
+                getWidth(), getHeight(), new Color(30, 58, 138));
         g2.setPaint(fondo);
-        g2.fillRoundRect(0, 0, getWidth(), getHeight(), 28, 28);
+        g2.fillRoundRect(0, 0, getWidth(), getHeight(), 24, 24);
 
-        // Poster ilustrado sin JPG/PNG externos
-        g2.setColor(new Color(255, 193, 7, 230));
-        g2.fillRoundRect(32, 36, getWidth() - 64, 120, 18, 18);
-        g2.setColor(new Color(245, 71, 119, 200));
-        g2.fillRoundRect(52, 178, getWidth() - 104, 86, 18, 18);
-        g2.setColor(new Color(74, 217, 217, 180));
-        g2.fillRoundRect(42, 280, getWidth() - 84, 140, 18, 18);
+        g2.setColor(new Color(255, 255, 255, 30));
+        g2.drawRoundRect(1, 1, getWidth() - 3, getHeight() - 3, 22, 22);
 
+        // Banda superior dorada
+        g2.setColor(new Color(245, 158, 11));
+        g2.fillRoundRect(24, 24, 150, 26, 12, 12);
+        g2.setColor(UITheme.DARK_BG);
+        g2.setFont(getFont().deriveFont(Font.BOLD, 11f));
+        g2.drawString("BOLETAMASTER VIP", 36, 41);
+
+        // Nombre del evento
         g2.setColor(Color.WHITE);
-        g2.setFont(getFont().deriveFont(java.awt.Font.BOLD, 24f));
-        g2.drawString("BoletaMaster presenta", 54, 82);
+        g2.setFont(getFont().deriveFont(Font.BOLD, 22f));
+        drawWrapped(g2, datos.nombreEvento, 24, 82, getWidth() - 48, 26);
 
-        g2.setFont(getFont().deriveFont(java.awt.Font.BOLD, 20f));
-        drawWrapped(g2, datos.nombreEvento, 54, 112, getWidth() - 108, 22);
+        g2.setColor(new Color(148, 163, 184));
+        g2.setFont(getFont().deriveFont(Font.PLAIN, 13f));
+        g2.drawString("Acceso oficial · " + datos.fechaEvento, 24, 132);
 
-        g2.setFont(getFont().deriveFont(java.awt.Font.PLAIN, 14f));
-        drawWrapped(g2, "Tu acceso para " + datos.fechaEvento + " · Localidad " + datos.localidad,
-                54, 148, getWidth() - 108, 18);
+        // Línea divisoria punteada tipo tiquete
+        g2.setColor(new Color(255, 255, 255, 50));
+        g2.drawLine(24, 156, getWidth() - 24, 156);
 
-        drawChipList(g2, 64, 210, getWidth() - 128, new String[]{
-                "ID evento " + datos.idEvento,
+        // Chips de información limpia
+        drawChipList(g2, 24, 178, getWidth() - 48, new String[]{
                 "Tiquete #" + datos.idTiquete,
+                "Evento " + datos.idEvento,
                 "Localidad: " + datos.localidad,
-                "Fecha: " + datos.fechaEvento,
-                "Precio: $" + String.format("%.0f", datos.precioTotal),
-                "Emisión: " + datos.fechaImpresion
+                String.format("Total: $%,.0f", datos.precioTotal)
         });
 
-        g2.setColor(Color.WHITE);
-        g2.setFont(getFont().deriveFont(java.awt.Font.BOLD, 16f));
-        g2.drawString("Escanea el QR para validar tu entrada", 64, getHeight() - 56);
+        // Pie de validez
+        g2.setColor(UITheme.ACCENT_CYAN);
+        g2.setFont(getFont().deriveFont(Font.BOLD, 12f));
+        g2.drawString("Presenta el código QR en la entrada del recinto", 24, getHeight() - 28);
 
         g2.dispose();
     }
 
-    private void drawWrapped(java.awt.Graphics2D g2, String texto, int x, int y, int width, int lineHeight) {
+    private void drawWrapped(Graphics2D g2, String texto, int x, int y, int width, int lineHeight) {
         FontMetrics fm = g2.getFontMetrics();
         String[] palabras = texto.split(" ");
         StringBuilder linea = new StringBuilder();
@@ -972,130 +679,22 @@ class PosterPanel extends JPanel {
         }
     }
 
-    private void drawChipList(java.awt.Graphics2D g2, int startX, int startY, int maxWidth, String[] chips) {
+    private void drawChipList(Graphics2D g2, int startX, int startY, int maxWidth, String[] chips) {
         int x = startX;
         int y = startY;
-        g2.setFont(getFont().deriveFont(java.awt.Font.BOLD, 14f));
+        g2.setFont(getFont().deriveFont(Font.BOLD, 13f));
         for (String chip : chips) {
-            int chipW = g2.getFontMetrics().stringWidth(chip) + 24;
+            int chipW = g2.getFontMetrics().stringWidth(chip) + 26;
             if (x + chipW > startX + maxWidth) {
                 x = startX;
-                y += 34;
+                y += 40;
             }
-            g2.setColor(new Color(255, 255, 255, 160));
-            g2.fillRoundRect(x, y, chipW, 26, 12, 12);
-            g2.setColor(new Color(35, 54, 96));
-            g2.drawString(chip, x + 12, y + 18);
+            g2.setColor(new Color(255, 255, 255, 25));
+            g2.fillRoundRect(x, y, chipW, 30, 12, 12);
+            g2.setColor(Color.WHITE);
+            g2.drawString(chip, x + 13, y + 20);
             x += chipW + 10;
         }
-    }
-}
-
-enum RolSeleccionado { CLIENTE, ADMIN, ORGANIZADOR }
-
-interface LoginHandler {
-    void onLogin(RolSeleccionado rol, String login, String password);
-}
-
-class LoginPanel extends JPanel {
-
-    private LoginHandler handler;
-
-    private final List<Evento> eventos;
-
-    public LoginPanel(List<Evento> eventos) {
-        super(new BorderLayout());
-        this.eventos = eventos == null ? List.of() : eventos;
-        construir();
-    }
-
-    private void construir() {
-        setBackground(new java.awt.Color(243, 245, 252));
-
-        JPanel formulario = new JPanel(new GridBagLayout());
-        formulario.setOpaque(false);
-        formulario.setBorder(new EmptyBorder(30, 20, 30, 20));
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(8, 8, 8, 8);
-        gbc.fill = GridBagConstraints.HORIZONTAL;
-
-        javax.swing.JLabel titulo = new javax.swing.JLabel("BoletaMaster · Empresa dedicada a la venta de tiquetes");
-        titulo.setFont(titulo.getFont().deriveFont(java.awt.Font.BOLD, 17f));
-        titulo.setForeground(new java.awt.Color(35, 54, 96));
-        gbc.gridx = 0;
-        gbc.gridy = 0;
-        gbc.gridwidth = 2;
-        formulario.add(titulo, gbc);
-
-        gbc.gridwidth = 1;
-        gbc.gridy = 1;
-        JLabel lblRol = new javax.swing.JLabel("Rol:");
-        lblRol.setForeground(new java.awt.Color(35, 54, 96));
-        formulario.add(lblRol, gbc);
-
-        JComboBox<RolSeleccionado> roles = new JComboBox<>(RolSeleccionado.values());
-        gbc.gridx = 1;
-        formulario.add(roles, gbc);
-
-        gbc.gridx = 0;
-        gbc.gridy = 2;
-        JLabel lblUser = new javax.swing.JLabel("Usuario:");
-        lblUser.setForeground(new java.awt.Color(35, 54, 96));
-        formulario.add(lblUser, gbc);
-
-        JTextField loginField = new JTextField(20);
-        gbc.gridx = 1;
-        formulario.add(loginField, gbc);
-
-        gbc.gridx = 0;
-        gbc.gridy = 3;
-        JLabel lblPass = new javax.swing.JLabel("Contraseña:");
-        lblPass.setForeground(new java.awt.Color(35, 54, 96));
-        formulario.add(lblPass, gbc);
-
-        JPasswordField passwordField = new JPasswordField(20);
-        gbc.gridx = 1;
-        formulario.add(passwordField, gbc);
-
-        JButton ingresar = new JButton("Ingresar a BoletaMaster");
-        ingresar.setBackground(new java.awt.Color(45, 136, 255));
-        ingresar.setForeground(java.awt.Color.WHITE);
-        ingresar.setFocusPainted(false);
-        ingresar.setBorder(BorderFactory.createEmptyBorder(12, 16, 12, 16));
-        ingresar.setFont(ingresar.getFont().deriveFont(java.awt.Font.BOLD, 14f));
-        gbc.gridx = 0;
-        gbc.gridy = 4;
-        gbc.gridwidth = 2;
-        formulario.add(ingresar, gbc);
-
-        ingresar.addActionListener(e -> {
-            if (handler != null) {
-                handler.onLogin((RolSeleccionado) roles.getSelectedItem(),
-                        loginField.getText().trim(),
-                        new String(passwordField.getPassword()));
-            }
-        });
-
-        JPanel contenedor = new JPanel(new BorderLayout());
-        contenedor.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createEmptyBorder(16, 12, 16, 12),
-                BorderFactory.createMatteBorder(1, 1, 1, 1, new java.awt.Color(220, 225, 237))));
-
-        JLabel subtitulo = new JLabel("Inicio de sesión rápido");
-        subtitulo.setFont(subtitulo.getFont().deriveFont(java.awt.Font.PLAIN, 13f));
-        subtitulo.setForeground(new java.awt.Color(92, 105, 128));
-        contenedor.add(subtitulo, BorderLayout.NORTH);
-        contenedor.add(formulario, BorderLayout.CENTER);
-
-        BannerPanel banner = new BannerPanel(eventos);
-        banner.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-
-        add(banner, BorderLayout.WEST);
-        add(contenedor, BorderLayout.CENTER);
-    }
-
-    public void setOnLogin(LoginHandler handler) {
-        this.handler = handler;
     }
 }
 
@@ -1104,6 +703,7 @@ class ClientePanel extends JPanel {
     private final BoletaMasterSystem sistema;
     private final Cliente cliente;
     private final Runnable onLogout;
+    private final JLabel lblSaldo;
     private final JList<Tiquete> listaTiquetes;
     private final JList<OfertaMarketPlace> listaOfertasActivas;
     private final JList<OfertaMarketPlace> listaOfertasPropias;
@@ -1114,6 +714,7 @@ class ClientePanel extends JPanel {
         this.sistema = sistema;
         this.cliente = cliente;
         this.onLogout = onLogout;
+        this.lblSaldo = new JLabel();
         this.listaTiquetes = new JList<>();
         this.listaOfertasActivas = new JList<>();
         this.listaOfertasPropias = new JList<>();
@@ -1123,43 +724,54 @@ class ClientePanel extends JPanel {
     }
 
     private void construir() {
+        setBackground(UITheme.LIGHT_BG);
         JTabbedPane tabs = new JTabbedPane();
+        tabs.setFont(tabs.getFont().deriveFont(Font.BOLD, 13f));
         tabs.addTab("Mis tiquetes", crearPanelTiquetes());
         tabs.addTab("Marketplace", crearPanelMarketplace());
 
-        add(tabs, BorderLayout.CENTER);
-        add(crearBarraSuperior("Cliente: " + cliente.getLogin()), BorderLayout.NORTH);
-    }
+        JPanel barra = UITheme.crearBarraSuperior("CLIENTE", cliente.getLogin(), onLogout);
+        lblSaldo.setForeground(new Color(52, 211, 153));
+        lblSaldo.setFont(lblSaldo.getFont().deriveFont(Font.BOLD, 14f));
+        lblSaldo.setBorder(new EmptyBorder(0, 0, 0, 16));
 
-    private JPanel crearBarraSuperior(String titulo) {
-        JPanel panel = new JPanel(new BorderLayout());
-        panel.setBorder(new EmptyBorder(8, 8, 8, 8));
-        javax.swing.JLabel label = new javax.swing.JLabel(titulo);
-        JButton salir = new JButton("Cerrar sesión");
-        salir.addActionListener(e -> onLogout.run());
-        panel.add(label, BorderLayout.WEST);
-        panel.add(salir, BorderLayout.EAST);
-        return panel;
+        JPanel derechaBarra = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        derechaBarra.setOpaque(false);
+        derechaBarra.add(lblSaldo);
+        derechaBarra.add(barra.getComponent(1)); // botón Cerrar sesión
+        barra.add(derechaBarra, BorderLayout.EAST);
+
+        add(barra, BorderLayout.NORTH);
+        add(tabs, BorderLayout.CENTER);
     }
 
     private JPanel crearPanelTiquetes() {
-        JPanel panel = new JPanel(new BorderLayout());
-        panel.setBorder(new EmptyBorder(10, 10, 10, 10));
-        listaTiquetes.setCellRenderer((list, value, index, isSelected, cellHasFocus) -> {
-            javax.swing.JLabel label = new javax.swing.JLabel(formatearTiquete(value));
-            if (isSelected) {
-                label.setOpaque(true);
-                label.setBackground(list.getSelectionBackground());
-                label.setForeground(list.getSelectionForeground());
-            }
-            return label;
-        });
-        panel.add(new JScrollPane(listaTiquetes), BorderLayout.CENTER);
+        JPanel panel = new JPanel(new BorderLayout(0, 12));
+        panel.setBackground(UITheme.LIGHT_BG);
+        panel.setBorder(new EmptyBorder(16, 16, 16, 16));
 
-        JButton imprimir = new JButton("Imprimir seleccionado");
+        listaTiquetes.setBackground(UITheme.CARD_WHITE);
+        listaTiquetes.setCellRenderer((list, t, index, isSelected, cellHasFocus) -> {
+            String evento = t.getEvento() == null ? "Sin evento" : t.getEvento().getNombre();
+            String estado = t.estaImpreso() ? "IMPRESO" : "DISPONIBLE";
+            Color colorEstado = t.estaImpreso() ? UITheme.TEXT_MUTED : UITheme.SUCCESS_GREEN;
+            return UITheme.crearFilaTarjeta(
+                    evento + " · Tiquete #" + t.getIdTiquete(),
+                    String.format("Valor total: $%,.0f COP", t.calcularValorTotal()),
+                    estado,
+                    colorEstado,
+                    isSelected);
+        });
+
+        JScrollPane scroll = new JScrollPane(listaTiquetes);
+        scroll.setBorder(BorderFactory.createLineBorder(UITheme.BORDER_LIGHT, 1, true));
+        panel.add(scroll, BorderLayout.CENTER);
+
+        JButton imprimir = UITheme.crearBoton("Generar pase y código QR", UITheme.ACCENT_BLUE, Color.WHITE);
         imprimir.addActionListener(e -> imprimirSeleccionado());
 
-        JPanel acciones = new JPanel();
+        JPanel acciones = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        acciones.setOpaque(false);
         acciones.add(imprimir);
         panel.add(acciones, BorderLayout.SOUTH);
         return panel;
@@ -1167,6 +779,8 @@ class ClientePanel extends JPanel {
 
     private JPanel crearPanelMarketplace() {
         JPanel panel = new JPanel(new BorderLayout());
+        panel.setBackground(UITheme.LIGHT_BG);
+        panel.setBorder(new EmptyBorder(10, 10, 10, 10));
         JTabbedPane tabs = new JTabbedPane();
 
         tabs.addTab("Ofertas activas", crearPanelOfertasActivas());
@@ -1178,25 +792,29 @@ class ClientePanel extends JPanel {
     }
 
     private JPanel crearPanelOfertasActivas() {
-        JPanel panel = new JPanel(new BorderLayout());
-        listaOfertasActivas.setCellRenderer((list, value, index, isSelected, cellHasFocus) -> {
-            javax.swing.JLabel label = new javax.swing.JLabel(formatearOferta(value));
-            if (isSelected) {
-                label.setOpaque(true);
-                label.setBackground(list.getSelectionBackground());
-                label.setForeground(list.getSelectionForeground());
-            }
-            return label;
-        });
-        panel.add(new JScrollPane(listaOfertasActivas), BorderLayout.CENTER);
+        JPanel panel = new JPanel(new BorderLayout(0, 12));
+        panel.setBackground(UITheme.LIGHT_BG);
+        panel.setBorder(new EmptyBorder(12, 12, 12, 12));
 
-        JPanel acciones = new JPanel();
-        JButton actualizar = new JButton("Actualizar");
-        JButton comprar = new JButton("Comprar");
-        JButton contraofertar = new JButton("Contraofertar");
+        listaOfertasActivas.setCellRenderer((list, o, index, isSelected, cellHasFocus) ->
+                renderizarOferta(o, isSelected));
+
+        JScrollPane scroll = new JScrollPane(listaOfertasActivas);
+        scroll.setBorder(BorderFactory.createLineBorder(UITheme.BORDER_LIGHT, 1, true));
+        panel.add(scroll, BorderLayout.CENTER);
+
+        JPanel acciones = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        acciones.setOpaque(false);
+        JButton actualizar = UITheme.crearBoton("Actualizar", Color.WHITE, UITheme.TEXT_PRIMARY);
+        actualizar.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(UITheme.BORDER_LIGHT, 1, true),
+                new EmptyBorder(8, 14, 8, 14)));
+        JButton contraofertar = UITheme.crearBoton("Contraofertar", UITheme.DARK_CARD, Color.WHITE);
+        JButton comprar = UITheme.crearBoton("Comprar directo", UITheme.SUCCESS_GREEN, Color.WHITE);
+
         acciones.add(actualizar);
-        acciones.add(comprar);
         acciones.add(contraofertar);
+        acciones.add(comprar);
 
         actualizar.addActionListener(e -> refrescarOfertas());
         comprar.addActionListener(e -> comprarSeleccionada());
@@ -1207,23 +825,23 @@ class ClientePanel extends JPanel {
     }
 
     private JPanel crearPanelOfertasPropias() {
-        JPanel panel = new JPanel(new BorderLayout());
-        listaOfertasPropias.setCellRenderer((list, value, index, isSelected, cellHasFocus) -> {
-            javax.swing.JLabel label = new javax.swing.JLabel(formatearOferta(value));
-            if (isSelected) {
-                label.setOpaque(true);
-                label.setBackground(list.getSelectionBackground());
-                label.setForeground(list.getSelectionForeground());
-            }
-            return label;
-        });
-        panel.add(new JScrollPane(listaOfertasPropias), BorderLayout.CENTER);
+        JPanel panel = new JPanel(new BorderLayout(0, 12));
+        panel.setBackground(UITheme.LIGHT_BG);
+        panel.setBorder(new EmptyBorder(12, 12, 12, 12));
 
-        JPanel acciones = new JPanel();
-        JButton publicar = new JButton("Publicar oferta");
-        JButton cancelar = new JButton("Cancelar oferta seleccionada");
-        acciones.add(publicar);
+        listaOfertasPropias.setCellRenderer((list, o, index, isSelected, cellHasFocus) ->
+                renderizarOferta(o, isSelected));
+
+        JScrollPane scroll = new JScrollPane(listaOfertasPropias);
+        scroll.setBorder(BorderFactory.createLineBorder(UITheme.BORDER_LIGHT, 1, true));
+        panel.add(scroll, BorderLayout.CENTER);
+
+        JPanel acciones = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        acciones.setOpaque(false);
+        JButton cancelar = UITheme.crearBoton("Cancelar publicación", UITheme.DANGER_RED, Color.WHITE);
+        JButton publicar = UITheme.crearBoton("+ Publicar nueva oferta", UITheme.ACCENT_BLUE, Color.WHITE);
         acciones.add(cancelar);
+        acciones.add(publicar);
 
         publicar.addActionListener(e -> publicarNuevaOferta());
         cancelar.addActionListener(e -> cancelarOfertaSeleccionada());
@@ -1233,25 +851,32 @@ class ClientePanel extends JPanel {
     }
 
     private JPanel crearPanelContraofertas() {
-        JPanel panel = new JPanel(new BorderLayout());
-        listaContraPendientes.setCellRenderer((list, value, index, isSelected, cellHasFocus) -> {
-            javax.swing.JLabel label = new javax.swing.JLabel(formatearContraoferta(value));
-            if (isSelected) {
-                label.setOpaque(true);
-                label.setBackground(list.getSelectionBackground());
-                label.setForeground(list.getSelectionForeground());
-            }
-            return label;
-        });
-        panel.add(new JScrollPane(listaContraPendientes), BorderLayout.CENTER);
+        JPanel panel = new JPanel(new BorderLayout(0, 12));
+        panel.setBackground(UITheme.LIGHT_BG);
+        panel.setBorder(new EmptyBorder(12, 12, 12, 12));
 
-        JPanel acciones = new JPanel();
-        JButton aceptar = new JButton("Aceptar");
-        JButton rechazar = new JButton("Rechazar");
-        JButton refrescar = new JButton("Actualizar");
-        acciones.add(aceptar);
-        acciones.add(rechazar);
+        listaContraPendientes.setCellRenderer((list, c, index, isSelected, cellHasFocus) -> {
+            String estado = c.getEstado() == EstadoContraOferta.PENDIENTE ? "PENDIENTE" : c.getEstado().name();
+            return UITheme.crearFilaTarjeta(
+                    String.format("Oferta de %s · $%,.0f COP", c.getComprador().getLogin(), c.getMonto()),
+                    "ID Contraoferta: " + c.getId(),
+                    estado,
+                    UITheme.ACCENT_BLUE,
+                    isSelected);
+        });
+
+        JScrollPane scroll = new JScrollPane(listaContraPendientes);
+        scroll.setBorder(BorderFactory.createLineBorder(UITheme.BORDER_LIGHT, 1, true));
+        panel.add(scroll, BorderLayout.CENTER);
+
+        JPanel acciones = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        acciones.setOpaque(false);
+        JButton refrescar = UITheme.crearBoton("Actualizar", Color.WHITE, UITheme.TEXT_PRIMARY);
+        JButton rechazar = UITheme.crearBoton("Rechazar", UITheme.DANGER_RED, Color.WHITE);
+        JButton aceptar = UITheme.crearBoton("Aceptar contraoferta", UITheme.SUCCESS_GREEN, Color.WHITE);
         acciones.add(refrescar);
+        acciones.add(rechazar);
+        acciones.add(aceptar);
 
         aceptar.addActionListener(e -> responderContraoferta(true));
         rechazar.addActionListener(e -> responderContraoferta(false));
@@ -1261,7 +886,26 @@ class ClientePanel extends JPanel {
         return panel;
     }
 
+    private JPanel renderizarOferta(OfertaMarketPlace o, boolean isSelected) {
+        String eventos = o.getTiquetes().stream()
+                .map(t -> t.getEvento() == null ? "Sin evento" : t.getEvento().getNombre())
+                .distinct()
+                .collect(Collectors.joining(", "));
+        Color colorEstado = switch (o.getEstado()) {
+            case ACTIVA -> UITheme.SUCCESS_GREEN;
+            case VENDIDA -> UITheme.ACCENT_BLUE;
+            default -> UITheme.DANGER_RED;
+        };
+        return UITheme.crearFilaTarjeta(
+                String.format("%s · $%,.0f COP", eventos, o.getPrecioInicial()),
+                "Vendedor: " + o.getVendedor().getLogin() + " · Ref: " + o.getId(),
+                o.getEstado().name(),
+                colorEstado,
+                isSelected);
+    }
+
     private void refrescarTodo() {
+        lblSaldo.setText(String.format("Saldo: $%,.0f COP", cliente.getSaldo()));
         refrescarTiquetes();
         refrescarOfertas();
         refrescarOfertasPropias();
@@ -1309,17 +953,14 @@ class ClientePanel extends JPanel {
 
     private void publicarNuevaOferta() {
         String ids = JOptionPane.showInputDialog(this, "IDs de tiquetes (separados por coma)");
-        if (ids == null || ids.isBlank()) {
-            return;
-        }
+        if (ids == null || ids.isBlank()) return;
         String precioStr = JOptionPane.showInputDialog(this, "Precio inicial de la oferta");
-        if (precioStr == null || precioStr.isBlank()) {
-            return;
-        }
+        if (precioStr == null || precioStr.isBlank()) return;
         try {
             double precio = Double.parseDouble(precioStr.trim());
             List<Integer> tiquetesIds = parsearEnteros(ids);
             OfertaMarketPlace oferta = sistema.publicarOferta(cliente, tiquetesIds, precio);
+            sistema.guardarDatos();
             mostrarInfo("Oferta creada: " + oferta.getId());
             refrescarOfertasPropias();
             refrescarOfertas();
@@ -1336,6 +977,7 @@ class ClientePanel extends JPanel {
         }
         try {
             sistema.cancelarOfertaPorVendedor(cliente, oferta.getId());
+            sistema.guardarDatos();
             refrescarOfertasPropias();
             refrescarOfertas();
         } catch (Exception e) {
@@ -1351,7 +993,8 @@ class ClientePanel extends JPanel {
         }
         try {
             sistema.comprarOferta(cliente, oferta.getId());
-            mostrarInfo("Compra realizada");
+            sistema.guardarDatos();
+            mostrarInfo("Compra realizada con éxito");
             refrescarTodo();
         } catch (Exception e) {
             mostrarError("No se pudo comprar: " + e.getMessage());
@@ -1365,12 +1008,11 @@ class ClientePanel extends JPanel {
             return;
         }
         String montoStr = JOptionPane.showInputDialog(this, "Valor de la contraoferta");
-        if (montoStr == null || montoStr.isBlank()) {
-            return;
-        }
+        if (montoStr == null || montoStr.isBlank()) return;
         try {
             double monto = Double.parseDouble(montoStr.trim());
             sistema.crearContraoferta(cliente, oferta.getId(), monto);
+            sistema.guardarDatos();
             mostrarInfo("Contraoferta enviada");
             refrescarContraofertas();
         } catch (Exception e) {
@@ -1396,6 +1038,7 @@ class ClientePanel extends JPanel {
             } else {
                 sistema.rechazarContraoferta(cliente, ofertaOrigen.get().getId(), seleccion.getId());
             }
+            sistema.guardarDatos();
             refrescarTodo();
         } catch (Exception e) {
             mostrarError("Operación no completada: " + e.getMessage());
@@ -1411,25 +1054,6 @@ class ClientePanel extends JPanel {
                 .toList();
     }
 
-    private String formatearTiquete(Tiquete t) {
-        String evento = t.getEvento() == null ? "(sin evento)" : t.getEvento().getNombre();
-        return String.format("ID %d | Evento: %s | Impreso: %s", t.getIdTiquete(), evento, t.estaImpreso());
-    }
-
-    private String formatearOferta(OfertaMarketPlace o) {
-        String eventos = o.getTiquetes().stream()
-                .map(t -> t.getEvento() == null ? "(sin evento)" : t.getEvento().getNombre())
-                .distinct()
-                .collect(Collectors.joining(", "));
-        return String.format("%s | Vendedor: %s | Precio: %.2f | Estado: %s | Eventos: %s",
-                o.getId(), o.getVendedor().getLogin(), o.getPrecioInicial(), o.getEstado(), eventos);
-    }
-
-    private String formatearContraoferta(ContraOferta c) {
-        String estado = c.getEstado() == EstadoContraOferta.PENDIENTE ? "Pendiente" : c.getEstado().name();
-        return String.format("%s | Comprador: %s | Monto: %.2f | Estado: %s", c.getId(), c.getComprador().getLogin(), c.getMonto(), estado);
-    }
-
     private void mostrarError(String mensaje) {
         JOptionPane.showMessageDialog(this, mensaje, "Error", JOptionPane.ERROR_MESSAGE);
     }
@@ -1437,48 +1061,38 @@ class ClientePanel extends JPanel {
     private void mostrarInfo(String mensaje) {
         JOptionPane.showMessageDialog(this, mensaje, "Información", JOptionPane.INFORMATION_MESSAGE);
     }
-
-    private void mostrarTextoLargo(String titulo, String contenido) {
-        JTextArea area = new JTextArea(contenido);
-        area.setEditable(false);
-        area.setCaretPosition(0);
-        area.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-        JScrollPane scroll = new JScrollPane(area);
-        scroll.setPreferredSize(new Dimension(450, 300));
-        JOptionPane.showMessageDialog(this, scroll, titulo, JOptionPane.INFORMATION_MESSAGE);
-    }
 }
 
 class OrganizadorPanel extends JPanel {
 
     OrganizadorPanel(BoletaMasterSystem sistema, Organizador organizador, Runnable onLogout) {
         super(new BorderLayout());
-        add(crearBarraSuperior("Organizador: " + organizador.getLogin(), onLogout), BorderLayout.NORTH);
+        setBackground(UITheme.LIGHT_BG);
+        add(UITheme.crearBarraSuperior("ORGANIZADOR", organizador.getLogin(), onLogout), BorderLayout.NORTH);
+
+        JPanel cuerpo = new JPanel(new BorderLayout(0, 12));
+        cuerpo.setBackground(UITheme.LIGHT_BG);
+        cuerpo.setBorder(new EmptyBorder(16, 16, 16, 16));
+
+        JLabel header = new JLabel("MIS EVENTOS ASIGNADOS");
+        header.setForeground(UITheme.TEXT_MUTED);
+        header.setFont(header.getFont().deriveFont(Font.BOLD, 12f));
+        cuerpo.add(header, BorderLayout.NORTH);
 
         List<Evento> eventos = sistema.getEventosOrganizador(organizador).stream().toList();
         JList<Evento> lista = new JList<>(eventos.toArray(Evento[]::new));
-        lista.setCellRenderer((list, value, index, isSelected, cellHasFocus) -> {
-            String descripcion = String.format("%s (%s) - %s %s", value.getNombre(), value.getIdEvento(), value.getFecha(), value.getHora());
-            javax.swing.JLabel label = new javax.swing.JLabel(descripcion);
-            if (isSelected) {
-                label.setOpaque(true);
-                label.setBackground(list.getSelectionBackground());
-                label.setForeground(list.getSelectionForeground());
-            }
-            return label;
-        });
-        add(new JScrollPane(lista), BorderLayout.CENTER);
-    }
+        lista.setCellRenderer((list, ev, index, isSelected, cellHasFocus) ->
+                UITheme.crearFilaTarjeta(
+                        ev.getNombre() + " (" + ev.getIdEvento() + ")",
+                        "Programado: " + ev.getFecha() + " · " + ev.getHora(),
+                        String.format("%.1f%% Vendido", ev.getPorcentajeVenta()),
+                        UITheme.ACCENT_BLUE,
+                        isSelected));
 
-    private JPanel crearBarraSuperior(String titulo, Runnable onLogout) {
-        JPanel panel = new JPanel(new BorderLayout());
-        panel.setBorder(new EmptyBorder(8, 8, 8, 8));
-        javax.swing.JLabel label = new javax.swing.JLabel(titulo);
-        JButton salir = new JButton("Cerrar sesión");
-        salir.addActionListener(e -> onLogout.run());
-        panel.add(label, BorderLayout.WEST);
-        panel.add(salir, BorderLayout.EAST);
-        return panel;
+        JScrollPane scroll = new JScrollPane(lista);
+        scroll.setBorder(BorderFactory.createLineBorder(UITheme.BORDER_LIGHT, 1, true));
+        cuerpo.add(scroll, BorderLayout.CENTER);
+        add(cuerpo, BorderLayout.CENTER);
     }
 }
 
@@ -1498,40 +1112,52 @@ class AdministradorPanel extends JPanel {
     }
 
     private void construir(Runnable onLogout) {
-        add(crearBarraSuperior("Administrador: " + admin.getLogin(), onLogout), BorderLayout.NORTH);
+        setBackground(UITheme.LIGHT_BG);
+        add(UITheme.crearBarraSuperior("ADMINISTRADOR", admin.getLogin(), onLogout), BorderLayout.NORTH);
 
-        listaOfertas.setCellRenderer((list, value, index, isSelected, cellHasFocus) -> {
-            javax.swing.JLabel label = new javax.swing.JLabel(formatearOferta(value));
-            if (isSelected) {
-                label.setOpaque(true);
-                label.setBackground(list.getSelectionBackground());
-                label.setForeground(list.getSelectionForeground());
-            }
-            return label;
+        JPanel cuerpo = new JPanel(new BorderLayout(0, 12));
+        cuerpo.setBackground(UITheme.LIGHT_BG);
+        cuerpo.setBorder(new EmptyBorder(16, 16, 16, 16));
+
+        JLabel titulo = new JLabel("AUDITORÍA GLOBAL DEL MARKETPLACE");
+        titulo.setForeground(UITheme.TEXT_MUTED);
+        titulo.setFont(titulo.getFont().deriveFont(Font.BOLD, 12f));
+        cuerpo.add(titulo, BorderLayout.NORTH);
+
+        listaOfertas.setCellRenderer((list, o, index, isSelected, cellHasFocus) -> {
+            String eventos = o.getTiquetes().stream()
+                    .map(t -> t.getEvento() == null ? "Sin evento" : t.getEvento().getNombre())
+                    .distinct()
+                    .collect(Collectors.joining(", "));
+            Color colorEstado = switch (o.getEstado()) {
+                case ACTIVA -> UITheme.SUCCESS_GREEN;
+                case VENDIDA -> UITheme.ACCENT_BLUE;
+                default -> UITheme.DANGER_RED;
+            };
+            return UITheme.crearFilaTarjeta(
+                    String.format("%s · $%,.0f COP", eventos, o.getPrecioInicial()),
+                    "Vendedor: " + o.getVendedor().getLogin() + " · ID: " + o.getId(),
+                    o.getEstado().name(),
+                    colorEstado,
+                    isSelected);
         });
-        add(new JScrollPane(listaOfertas), BorderLayout.CENTER);
 
-        JPanel acciones = new JPanel();
-        JButton cancelar = new JButton("Cancelar oferta seleccionada");
-        JButton refrescar = new JButton("Actualizar");
-        acciones.add(cancelar);
+        JScrollPane scroll = new JScrollPane(listaOfertas);
+        scroll.setBorder(BorderFactory.createLineBorder(UITheme.BORDER_LIGHT, 1, true));
+        cuerpo.add(scroll, BorderLayout.CENTER);
+
+        JPanel acciones = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        acciones.setOpaque(false);
+        JButton refrescar = UITheme.crearBoton("Actualizar listado", Color.WHITE, UITheme.TEXT_PRIMARY);
+        JButton cancelar = UITheme.crearBoton("Cancelar oferta seleccionada", UITheme.DANGER_RED, Color.WHITE);
         acciones.add(refrescar);
+        acciones.add(cancelar);
 
         cancelar.addActionListener(e -> cancelarSeleccionada());
         refrescar.addActionListener(e -> refrescar());
 
-        add(acciones, BorderLayout.SOUTH);
-    }
-
-    private JPanel crearBarraSuperior(String titulo, Runnable onLogout) {
-        JPanel panel = new JPanel(new BorderLayout());
-        panel.setBorder(new EmptyBorder(8, 8, 8, 8));
-        javax.swing.JLabel label = new javax.swing.JLabel(titulo);
-        JButton salir = new JButton("Cerrar sesión");
-        salir.addActionListener(e -> onLogout.run());
-        panel.add(label, BorderLayout.WEST);
-        panel.add(salir, BorderLayout.EAST);
-        return panel;
+        cuerpo.add(acciones, BorderLayout.SOUTH);
+        add(cuerpo, BorderLayout.CENTER);
     }
 
     private void refrescar() {
@@ -1547,18 +1173,10 @@ class AdministradorPanel extends JPanel {
         }
         try {
             sistema.cancelarOfertaPorAdministrador(admin, oferta.getId());
+            sistema.guardarDatos();
             refrescar();
         } catch (Exception e) {
             JOptionPane.showMessageDialog(this, "No se pudo cancelar: " + e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
         }
-    }
-
-    private String formatearOferta(OfertaMarketPlace oferta) {
-        String eventos = oferta.getTiquetes().stream()
-                .map(t -> t.getEvento() == null ? "(sin evento)" : t.getEvento().getNombre())
-                .distinct()
-                .collect(Collectors.joining(", "));
-        return String.format("%s | Vendedor: %s | Precio: %.2f | Estado: %s | Eventos: %s",
-                oferta.getId(), oferta.getVendedor().getLogin(), oferta.getPrecioInicial(), oferta.getEstado(), eventos);
     }
 }

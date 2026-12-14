@@ -18,13 +18,12 @@
   "clientes": [
     {
       "idCliente": "CLI005",
-      "saldo": 275010.0,
+      "saldo": 335010.0,
       "login": "cli05",
       "password": "cli05",
       "nombre": "Sofía Deportista",
       "tiquetes": [
         401,
-        402,
         202
       ]
     },
@@ -41,11 +40,12 @@
     },
     {
       "idCliente": "CLI001",
-      "saldo": 290051.0,
+      "saldo": 230051.0,
       "login": "cli01",
       "password": "cli01",
       "nombre": "Pedro Cliente",
       "tiquetes": [
+        402,
         403,
         101,
         203

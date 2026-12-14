@@ -13,7 +13,7 @@
         "id": "CO-200",
         "compradorLogin": "cli04",
         "monto": 205000.0,
-        "estado": "PENDIENTE",
+        "estado": "RECHAZADA",
         "fechaCreacion": "2024-05-21T09:10"
       },
       {
@@ -86,6 +86,25 @@
     "contraofertas": []
   },
   {
+    "id": "2f724830-15e3-4a8a-b7c1-f2731f044754",
+    "vendedorLogin": "cli05",
+    "precioInicial": 65000.0,
+    "estado": "VENDIDA",
+    "fechaCreacion": "2026-12-13T21:33:03.357206200",
+    "tiquetes": [
+      402
+    ],
+    "contraofertas": [
+      {
+        "id": "7a136f33-e553-445d-919a-d489e8b09a91",
+        "compradorLogin": "cli01",
+        "monto": 60000.0,
+        "estado": "ACEPTADA",
+        "fechaCreacion": "2026-12-13T21:34:28.013074800"
+      }
+    ]
+  },
+  {
     "id": "2bfd4679-ad16-4e3f-ad94-ebc5594e98fe",
     "vendedorLogin": "cli02",
     "precioInicial": 9999.0,
@@ -102,6 +121,17 @@
     "precioInicial": 123.0,
     "estado": "CANCELADA_VENDEDOR",
     "fechaCreacion": "2025-11-14T20:18:47.253166600",
+    "tiquetes": [
+      203
+    ],
+    "contraofertas": []
+  },
+  {
+    "id": "11b4c4fd-5fa7-47f9-a2cb-05f3b19cd427",
+    "vendedorLogin": "cli05",
+    "precioInicial": 63.0,
+    "estado": "VENDIDA",
+    "fechaCreacion": "2025-11-14T20:22:22.869238200",
     "tiquetes": [
       203
     ],
@@ -152,21 +182,10 @@
     "id": "5acf7208-2f45-444a-a059-556ad341b0df",
     "vendedorLogin": "cli05",
     "precioInicial": 2555.0,
-    "estado": "ACTIVA",
+    "estado": "CANCELADA_VENDEDOR",
     "fechaCreacion": "2025-11-14T17:11:47.539112700",
     "tiquetes": [
       202
-    ],
-    "contraofertas": []
-  },
-  {
-    "id": "11b4c4fd-5fa7-47f9-a2cb-05f3b19cd427",
-    "vendedorLogin": "cli05",
-    "precioInicial": 63.0,
-    "estado": "VENDIDA",
-    "fechaCreacion": "2025-11-14T20:22:22.869238200",
-    "tiquetes": [
-      203
     ],
     "contraofertas": []
   }
