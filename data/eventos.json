@@ -1,0 +1,148 @@
+[
+  {
+    "idEvento": "EV001",
+    "nombre": "Concierto Los Alpes",
+    "fecha": "2025-12-25",
+    "hora": "20:00",
+    "estado": "PROGRAMADO",
+    "tipoEvento": "CONCIERTO",
+    "organizadorLogin": "org01",
+    "administradorLogin": "ronny",
+    "tiquetes": [
+      101,
+      102,
+      103
+    ],
+    "venue": {
+      "idVenue": "VEN001",
+      "nombre": "Teatro Los Alpes",
+      "ubicacion": "Bogotá",
+      "capacidadMaxima": 2000,
+      "localidades": [
+        {
+          "nombre": "VIP",
+          "precioBase": 150000.0,
+          "numerada": true,
+          "numeroAsientos": 100
+        },
+        {
+          "nombre": "GENERAL",
+          "precioBase": 90000.0,
+          "numerada": false,
+          "numeroAsientos": 500
+        }
+      ]
+    }
+  },
+  {
+    "idEvento": "EV002",
+    "nombre": "Festival Andino",
+    "fecha": "2025-08-18",
+    "hora": "16:30",
+    "estado": "PROGRAMADO",
+    "tipoEvento": "CULTURAL",
+    "organizadorLogin": "org02",
+    "administradorLogin": "ronny",
+    "tiquetes": [
+      201,
+      202,
+      203,
+      204
+    ],
+    "venue": {
+      "idVenue": "VEN002",
+      "nombre": "Parque Central",
+      "ubicacion": "Medellín",
+      "capacidadMaxima": 5000,
+      "localidades": [
+        {
+          "nombre": "PLATEA",
+          "precioBase": 110000.0,
+          "numerada": false,
+          "numeroAsientos": 0
+        },
+        {
+          "nombre": "GRADERIA",
+          "precioBase": 65000.0,
+          "numerada": false,
+          "numeroAsientos": 0
+        }
+      ]
+    }
+  },
+  {
+    "idEvento": "EV003",
+    "nombre": "Obra Teatro del Sol",
+    "fecha": "2025-06-02",
+    "hora": "19:00",
+    "estado": "PROGRAMADO",
+    "tipoEvento": "CULTURAL",
+    "organizadorLogin": "org03",
+    "administradorLogin": "ronny",
+    "tiquetes": [
+      301,
+      302
+    ],
+    "venue": {
+      "idVenue": "VEN003",
+      "nombre": "Teatro del Sol",
+      "ubicacion": "Cali",
+      "capacidadMaxima": 800,
+      "localidades": [
+        {
+          "nombre": "PALCOS",
+          "precioBase": 180000.0,
+          "numerada": true,
+          "numeroAsientos": 50
+        },
+        {
+          "nombre": "PLATEA",
+          "precioBase": 95000.0,
+          "numerada": true,
+          "numeroAsientos": 200
+        }
+      ]
+    }
+  },
+  {
+    "idEvento": "EV004",
+    "nombre": "Final Liga Capital",
+    "fecha": "2025-11-30",
+    "hora": "18:45",
+    "estado": "PROGRAMADO",
+    "tipoEvento": "DEPORTIVO",
+    "organizadorLogin": "org02",
+    "administradorLogin": "ronny",
+    "tiquetes": [
+      401,
+      402,
+      403
+    ],
+    "venue": {
+      "idVenue": "VEN004",
+      "nombre": "Estadio Capital",
+      "ubicacion": "Bogotá",
+      "capacidadMaxima": 35000,
+      "localidades": [
+        {
+          "nombre": "ORIENTAL",
+          "precioBase": 120000.0,
+          "numerada": false,
+          "numeroAsientos": 0
+        },
+        {
+          "nombre": "OCCIDENTAL",
+          "precioBase": 160000.0,
+          "numerada": false,
+          "numeroAsientos": 0
+        },
+        {
+          "nombre": "NORTE",
+          "precioBase": 80000.0,
+          "numerada": false,
+          "numeroAsientos": 0
+        }
+      ]
+    }
+  }
+]

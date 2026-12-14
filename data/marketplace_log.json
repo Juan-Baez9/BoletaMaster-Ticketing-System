@@ -1,0 +1,117 @@
+[
+  {
+    "fechaHora": "2024-05-20T10:15",
+    "tipo": "OFERTA_CREADA",
+    "descripcion": "cli01 publicó la oferta OFER-100 con el tiquete 101"
+  },
+  {
+    "fechaHora": "2024-05-21T09:10",
+    "tipo": "CONTRAOFERTA_RECIBIDA",
+    "descripcion": "cli04 ofreció 205000 por la oferta OFER-100"
+  },
+  {
+    "fechaHora": "2024-05-19T15:40",
+    "tipo": "CONTRAOFERTA_ACEPTADA",
+    "descripcion": "cli02 aceptó la contraoferta CO-211 de cli01 en la oferta OFER-101"
+  },
+  {
+    "fechaHora": "2024-05-10T10:00",
+    "tipo": "OFERTA_CANCELADA",
+    "descripcion": "cli04 canceló la oferta OFER-102"
+  },
+  {
+    "fechaHora": "2025-11-12T11:36:55.994401800",
+    "tipo": "OFERTA",
+    "descripcion": "cli01 publicó la oferta 9cbad846-18ed-4e90-9880-c2744e09b942 por 5585999,00"
+  },
+  {
+    "fechaHora": "2025-11-12T11:39:52.473373600",
+    "tipo": "CONTRAOFERTA",
+    "descripcion": "cli05 propuso 1,00 sobre la oferta 9cbad846-18ed-4e90-9880-c2744e09b942"
+  },
+  {
+    "fechaHora": "2025-11-12T11:43:05.352228500",
+    "tipo": "CONTRAOFERTA",
+    "descripcion": "cli01 aceptó la contraoferta c28c57d4-5146-4ec4-8fb1-8008228a716d de cli05"
+  },
+  {
+    "fechaHora": "2025-11-12T11:43:05.352228500",
+    "tipo": "TRANSACCION",
+    "descripcion": "Venta concretada por 1,00 entre cli01 y cli05 (oferta 9cbad846-18ed-4e90-9880-c2744e09b942)"
+  },
+  {
+    "fechaHora": "2025-11-12T12:07:50.274736500",
+    "tipo": "OFERTA",
+    "descripcion": "cli01 publicó la oferta f0083e82-e3ea-4b4f-a221-972e33e23b15 por 204,00"
+  },
+  {
+    "fechaHora": "2025-11-12T12:08:51.265897700",
+    "tipo": "TRANSACCION",
+    "descripcion": "Compra directa por 204,00 entre cli04 y cli01 (oferta f0083e82-e3ea-4b4f-a221-972e33e23b15)"
+  },
+  {
+    "fechaHora": "2025-11-12T12:15:47.291215800",
+    "tipo": "OFERTA",
+    "descripcion": "cli04 publicó la oferta d01d4e45-9225-4b43-ad1d-e3f5863734c2 por 204,00"
+  },
+  {
+    "fechaHora": "2025-11-12T12:17:04.890792700",
+    "tipo": "TRANSACCION",
+    "descripcion": "Compra directa por 204,00 entre cli01 y cli04 (oferta d01d4e45-9225-4b43-ad1d-e3f5863734c2)"
+  },
+  {
+    "fechaHora": "2025-11-14T16:52:29.996179800",
+    "tipo": "OFERTA",
+    "descripcion": "cli02 publicó la oferta 2bfd4679-ad16-4e3f-ad94-ebc5594e98fe por 9999,00"
+  },
+  {
+    "fechaHora": "2025-11-14T16:53:37.972846500",
+    "tipo": "TRANSACCION",
+    "descripcion": "Compra directa por 9999,00 entre cli01 y cli02 (oferta 2bfd4679-ad16-4e3f-ad94-ebc5594e98fe)"
+  },
+  {
+    "fechaHora": "2025-11-14T17:08:54.295328400",
+    "tipo": "OFERTA",
+    "descripcion": "cli01 publicó la oferta 9f56ce4d-c95a-4850-ab91-47a0e57ad074 por 52,00"
+  },
+  {
+    "fechaHora": "2025-11-14T17:09:25.795679500",
+    "tipo": "TRANSACCION",
+    "descripcion": "Compra directa por 52,00 entre cli05 y cli01 (oferta 9f56ce4d-c95a-4850-ab91-47a0e57ad074)"
+  },
+  {
+    "fechaHora": "2025-11-14T17:11:47.539112700",
+    "tipo": "OFERTA",
+    "descripcion": "cli05 publicó la oferta 5acf7208-2f45-444a-a059-556ad341b0df por 2555,00"
+  },
+  {
+    "fechaHora": "2025-11-14T20:18:47.254165900",
+    "tipo": "OFERTA",
+    "descripcion": "cli05 publicó la oferta 2bd34d3f-41b2-4dd8-8adc-f508ff41e05f por 123,00"
+  },
+  {
+    "fechaHora": "2025-11-14T20:20:15.060952100",
+    "tipo": "OFERTA",
+    "descripcion": "cli05 canceló la oferta 2bd34d3f-41b2-4dd8-8adc-f508ff41e05f"
+  },
+  {
+    "fechaHora": "2025-11-14T20:22:22.870237700",
+    "tipo": "OFERTA",
+    "descripcion": "cli05 publicó la oferta 11b4c4fd-5fa7-47f9-a2cb-05f3b19cd427 por 63,00"
+  },
+  {
+    "fechaHora": "2025-11-14T20:23:16.102221300",
+    "tipo": "TRANSACCION",
+    "descripcion": "Compra directa por 63,00 entre cli04 y cli05 (oferta 11b4c4fd-5fa7-47f9-a2cb-05f3b19cd427)"
+  },
+  {
+    "fechaHora": "2025-11-14T20:26:52.162436300",
+    "tipo": "OFERTA",
+    "descripcion": "cli04 publicó la oferta 2e2a0db3-8f25-47cd-b825-abad843b44f9 por 3,00"
+  },
+  {
+    "fechaHora": "2025-11-14T20:27:41.676115",
+    "tipo": "TRANSACCION",
+    "descripcion": "Compra directa por 3,00 entre cli01 y cli04 (oferta 2e2a0db3-8f25-47cd-b825-abad843b44f9)"
+  }
+]

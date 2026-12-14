@@ -1,0 +1,22 @@
+[
+  {
+    "cantidadEntradas": 3,
+    "tipo": "MULTIPLE",
+    "precioTotal": 250000
+  },
+  {
+    "cantidadEventos": 5,
+    "tipo": "TEMPORADA",
+    "precioTotal": 700000
+  },
+  {
+    "tipo": "DELUXE",
+    "tiquetesIncluidos": [
+      302
+    ],
+    "beneficios": [
+      "Backstage",
+      "Camiseta exclusiva"
+    ]
+  }
+]

@@ -1,0 +1,113 @@
+{
+  "administrador": {
+    "idAdministrador": "ADM001",
+    "saldo": 2000000.0,
+    "login": "ronny",
+    "password": "ronny",
+    "nombre": "Juan Admin",
+    "ganancias": 0.0,
+    "cargosServicio": {
+      "CONCIERTO": 0.0,
+      "CULTURAL": 0.0,
+      "RELIGIOSO": 0.0,
+      "DEPORTIVO": 0.0
+    },
+    "cargoEmision": 0.0,
+    "venuesAprobados": []
+  },
+  "clientes": [
+    {
+      "idCliente": "CLI005",
+      "saldo": 275010.0,
+      "login": "cli05",
+      "password": "cli05",
+      "nombre": "Sofía Deportista",
+      "tiquetes": [
+        401,
+        402,
+        202
+      ]
+    },
+    {
+      "idCliente": "CLI004",
+      "saldo": 519940.0,
+      "login": "cli04",
+      "password": "cli04",
+      "nombre": "Laura Impro",
+      "tiquetes": [
+        204,
+        302
+      ]
+    },
+    {
+      "idCliente": "CLI001",
+      "saldo": 290051.0,
+      "login": "cli01",
+      "password": "cli01",
+      "nombre": "Pedro Cliente",
+      "tiquetes": [
+        403,
+        101,
+        203
+      ]
+    },
+    {
+      "idCliente": "CLI003",
+      "saldo": 180000.0,
+      "login": "cli03",
+      "password": "cli03",
+      "nombre": "Julián Festivalero",
+      "tiquetes": [
+        103,
+        301
+      ]
+    },
+    {
+      "idCliente": "CLI002",
+      "saldo": 459999.0,
+      "login": "cli02",
+      "password": "cli02",
+      "nombre": "María Melómana",
+      "tiquetes": [
+        102,
+        201
+      ]
+    }
+  ],
+  "organizadores": [
+    {
+      "idOrganizador": "ORG001",
+      "saldo": 1000000.0,
+      "login": "org01",
+      "password": "org01",
+      "nombre": "Laura Organizadora",
+      "finanzas": 250000.0,
+      "eventos": [
+        "EV001"
+      ]
+    },
+    {
+      "idOrganizador": "ORG003",
+      "saldo": 640000.0,
+      "login": "org03",
+      "password": "org03",
+      "nombre": "Camila Teatro",
+      "finanzas": 95000.0,
+      "eventos": [
+        "EV003"
+      ]
+    },
+    {
+      "idOrganizador": "ORG002",
+      "saldo": 850000.0,
+      "login": "org02",
+      "password": "org02",
+      "nombre": "Ricardo Festivales",
+      "finanzas": 180000.0,
+      "eventos": [
+        "EV002",
+        "EV004"
+      ]
+    }
+  ]
+}
