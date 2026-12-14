@@ -1,44 +1,49 @@
-#  BoletaMaster — Ticketing & Resale Marketplace System
+#  BoletaMaster — Plataforma de Boletería y Mercado Secundario
 
-Sistema integral de gestión de boletería, eventos y mercado secundario (reventa con ofertas y contraofertas) desarrollado en **Java** bajo principios de Programación Orientada a Objetos (POO), arquitectura por capas y persistencia desacoplada en JSON.
+Aplicación de escritorio desarrollada en **Java** con interfaz gráfica en **Java Swing / Java 2D**, diseñada bajo principios de **Programación Orientada a Objetos (POO)** para la gestión integral de eventos, emisión de tiquetes digitales con validación QR y un marketplace de reventa con sistema de contraofertas.
 
 ---
 
-##  Vista Previa del Sistema
+##  Características Principales
 
-| Emisión de Tiquete y Código QR | Inicio y Catálogo de Eventos |
+* **Cartelera Interactiva en Vivo:** Visualización de eventos programados con cálculo dinámico de aforo, porcentaje de ocupación y recaudo acumulado en tiempo real.
+* **Control de Acceso por Roles:** Autenticación diferenciada para **Clientes**, **Organizadores** y **Administradores**.
+* **Pase Digital y Código QR:** Generación gráfica estilo *boarding pass* con código QR único listo para escaneo (`util.qrcodegen`) y bloqueo automático de reventa tras la impresión.
+* **Marketplace P2P (Compra Directa y Contraofertas):**
+  * Publicación y cancelación de tiquetes disponibles por parte de los clientes.
+  * Compra directa con validación atómica de saldo en vivo y transferencia inmediata de propiedad.
+  * Flujo completo de envío, aceptación o rechazo de contraofertas.
+  * Auditoría global de ofertas activas y cancelación administrativa.
+* **Persistencia Desacoplada en JSON:** Almacenamiento estructurado de usuarios, eventos, tiquetes, ofertas y registro de auditoría (`data/`).
+
+---
+
+##  Capturas de la Interfaz
+
+| Inicio y Cartelera en Vivo | Panel de Cliente y Saldo en Vivo |
 | :---: | :---: |
-| ![Tiquete QR](docs/screenshots/01-ticket-qr.png) | ![Inicio](docs/screenshots/02-login-eventos.png) |
+| ![Inicio y cartelera](docs/screenshots/01-inicio-cartelera.png) | ![Panel de cliente](docs/screenshots/02-cliente-marketplace.png) |
 
-| Marketplace de Reventa | Auditoría y Administración |
+| Pase Digital y Código QR | Auditoría de Administrador |
 | :---: | :---: |
-| ![Marketplace](docs/screenshots/03-marketplace.png) | ![Admin](docs/screenshots/04-admin-panel.png) |
+| ![Pase digital con QR](docs/screenshots/03-boleto-qr.png) | ![Panel de administrador](docs/screenshots/04-admin-auditoria.png) |
 
 ---
 
-## 🚀 Características Principales
+##  Arquitectura del Proyecto
 
-* **Gestión Multi-Rol:** Vistas y permisos diferenciados para **Clientes**, **Organizadores** y **Administradores**.
-* **Ciclo de Vida de Tiquetes & QR:** Soporte para tiquetes básicos, múltiples, de temporada y paquetes Deluxe, con generación nativa de códigos QR (`util.qrcodegen`) para validación e impresión.
-* **Marketplace de Reventa:** Publicación de ofertas en mercado secundario, flujo de negociación mediante contraofertas (`ContraOferta`), auditoría administrativa y registro de transacciones.
-* **Persistencia Desacoplada:** Capa de acceso a datos basada en interfaces (`IPersistenciaEventos`, `IPersistenciaTiquetes`, `IPersistenciaUsuarios`, `IPersistenciaVenues`) con serialización JSON.
-* **Auditoría y Logs:** Registro cronológico de operaciones críticas del sistema (`LogSistema`).
-* **Pruebas Unitarias:** Suite de pruebas automatizadas con **JUnit** para validar lógica del Marketplace, transferencias e impresión.
-
----
-
-##  Arquitectura y Tecnologías
-
-* **Lenguaje:** Java (JDK 17 / 21)
-* **Interfaz Gráfica:** Java Swing (`gui.BoletaMasterUI`) + Consola CLI (`console.*`)
-* **Persistencia:** JSON (`org.json` / `JsonDataStore`)
-* **Testing:** JUnit 5
-* **Documentación:** Diagramas UML, Diagramas de Secuencia y Javadocs incluidos en `/docs` y `/doc`.
-
----
-
-## ⚙️ Cómo Ejecutar el Proyecto
-
-1. Clona este repositorio:
-   ```bash
-   git clone [https://github.com/Juan-Baez9/BoletaMaster-Ticketing-System.git](https://github.com/Juan-Baez9/BoletaMaster-Ticketing-System.git)
+```text
+BoletaMaster-Ticketing-System/
+├── data/                     # Persistencia JSON (usuarios, eventos, tiquetes, marketplace y logs)
+├── doc/                      # Documentación Javadoc generada
+├── docs/
+│   ├── screenshots/          # Capturas de pantalla de la interfaz
+│   └── uml/                  # Diagramas UML y de secuencia del sistema
+└── src/
+    ├── Cliente/              # Modelos de Cliente, Organizador y Administrador
+    ├── eventos/              # Gestión de eventos, localidades y métricas de venta
+    ├── gui/                  # Interfaz gráfica en Java Swing (BoletaMasterUI, QRUtils)
+    ├── manager/              # Fachada principal del sistema y persistencia (BoletaMasterSystem)
+    ├── marketPlace/          # Lógica de ofertas, contraofertas y transacciones atómicas
+    ├── tiquetes/             # Jerarquía de tiquetes y generación de DatosImpresion
+    └── Tests/                # Pruebas unitarias automatizadas con JUnit 5
